@@ -130,7 +130,7 @@ test('ningún botón sin función', async ({ page, app, errors, browserName }) =
       if (r === 'resultados' || r === 'editor') { await outfit(page, app.url, 'Salida casual', 'Templado'); if (r === 'editor') { await btn(page, 'Abrir en el editor').first().click(); await page.locator('.look button.it:not(.hid)').first().click(); } } else await page.evaluate(x => { location.hash = '#/' + x; }, r);
       await page.waitForTimeout(70);
     };
-    await setup(); const labels = await page.locator('main button:visible:not(:disabled)').evaluateAll(l => l.map(b => ({ t: (b.getAttribute('aria-label') || b.textContent || '').trim(), g: b.matches('.gi,.lrow,.rail>button,.masonry>button,.look .it') ? 'pieza' : b.closest('[role=group]')?.getAttribute('aria-label') ?? '', sel: b.getAttribute('aria-pressed') === 'true' && !!b.closest('[role=group]') })));
+    await setup(); const labels = await page.locator('main button:visible:not(:disabled)').evaluateAll(l => l.map(b => ({ t: (b.getAttribute('aria-label') || b.textContent || '').trim(), g: b.matches('.gi,.lrow,.rail>button,.masonry>button,.look .it') ? 'pieza' : b.closest('[role=group]')?.getAttribute('aria-label') ?? '', sel: b.getAttribute('aria-pressed') === 'true' && !!b.closest('.hs,[role=group]') })));
     const kinds = new Set<string>(), t0 = Date.now(); console.log(r, labels.length);
     for (let i = 0; i < labels.length; i++) {
       if (labels[i].sel || labels[i].t === 'Volver') continue; const g = labels[i].g, k = labels[i].t.replace(/\d+/g, '#'), m = [...kinds].filter(x => g && x.startsWith(g + '¦')).length; if (kinds.has(g + '¦' + k) || m >= 2) continue; kinds.add(g + '¦' + k); // dos por grupo de opciones iguales
