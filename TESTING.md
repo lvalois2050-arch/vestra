@@ -36,3 +36,6 @@ Prueba de regresión añadida: 40 aperturas seguidas sin quedarse en la pantalla
 
 ## 1.1.0
 Nueva prueba: importar 15 fotos (con una repetida y una dañada), recargar, corregir por grupos, deshacer y confirmar. Precisión del clasificador: `docs/CLASIFICACION.md`.
+
+## 1.3.0
+Nueva prueba: arrastrar por la barra, cambio al soltar, toques seguidos, teclado, movimiento reducido y ausencia de copias sobrantes. Unidad 51 de 51; recorridos en Chrome 8 de 8. `scripts/movimiento.ts` guarda los cuadros de las animaciones para revisarlas. La fluidez en el iPhone real no se puede medir aquí.

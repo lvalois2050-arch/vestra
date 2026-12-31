@@ -21,10 +21,14 @@ const P: Record<string, string> = {
 export const Icon = ({ n, s = 24, fill }: { n: string; s?: number; fill?: boolean }) => <svg class="ic" width={s} height={s} viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" stroke-width={n === 'dots' || n === 'list' ? 2 : 1.7} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={P[n]} /></svg>;
 
 // ── Navegación ────────────────────────────────────────────────
-let depth = 0;
-export const go = (to: string) => { depth++; location.hash = '#/' + to; };
-export const replace = (to: string) => { history.replaceState(null, '', '#/' + to); dispatchEvent(new HashChangeEvent('hashchange')); };
-export const back = (fallback = 'inicio') => { if (depth > 0) { depth--; history.back(); } else replace(fallback); };
+let depth = 0, pending: 'push' | 'pop' | 'swap' | '' = '';
+/** Sin animaciones si lo pide el iPhone o la configuración de VESTRA. */
+export const still = () => document.documentElement.classList.contains('no-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Sentido de la última navegación. Vacío: la inició el sistema (gesto de volver), que ya trae su propia animación. */
+export const takeMove = () => { const m = pending; if (!m && depth > 0) depth--; pending = ''; return m; };
+export const go = (to: string) => { if (location.hash === '#/' + to) return; depth++; pending = 'push'; location.hash = '#/' + to; };
+export const replace = (to: string) => { pending = 'swap'; history.replaceState(null, '', '#/' + to); dispatchEvent(new HashChangeEvent('hashchange')); };
+export const back = (fallback = 'inicio') => { if (depth > 0) { depth--; pending = 'pop'; history.back(); } else replace(fallback); };
 
 /** La pantalla no se desplaza: solo su contenido, entre la cabecera y los controles. Así nada pasa por debajo de la hora ni de los botones. */
 export const scroller = () => document.querySelector<HTMLElement>('.scroll');
@@ -40,7 +44,7 @@ export function Page({ title, sub, back: b, actions, children, foot, bare }: { t
 export function useHaze(colors: string[]) {
   const k = colors.join();
   useLayoutEffect(() => {
-    const d = document.documentElement.style, pick = colors.filter(c => { const { C, L } = lch(c); return C > 0.025 && L > 0.2; }).slice(0, 2);
+    const d = document.querySelector<HTMLElement>('main')!.style, pick = colors.filter(c => { const { C, L } = lch(c); return C > 0.025 && L > 0.2; }).slice(0, 2);
     pick.forEach((c, i) => d.setProperty(`--h${i + 1}`, c)); if (pick.length === 1) d.setProperty('--h2', pick[0]);
     return () => { d.removeProperty('--h1'); d.removeProperty('--h2'); };
   }, [k]);
@@ -58,8 +62,19 @@ export function Chips<T extends string>({ options, value, onChange, multi, label
   return <div class="chips" role="group" aria-label={label}>{options.map(([id, name]) => { const on = value.includes(id); return <button type="button" key={id} class={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => onChange(multi ? (on ? value.filter(v => v !== id) : [...value, id]) : [id])}>{name}</button>; })}</div>;
 }
 export const opts = (r: Record<string, string>) => Object.entries(r) as [string, string][];
+/** Pastilla que se desliza hasta la opción elegida (`.on`) dentro del grupo. */
+export function useThumb<E extends HTMLElement>(dep: unknown) {
+  const r = useRef<E>(null), first = useRef(true);
+  useLayoutEffect(() => {
+    const g = r.current; if (!g) return;
+    const put = () => { const on = g.querySelector<HTMLElement>('.on'); g.style.setProperty('--to', on ? '1' : '0'); if (!on) return; for (const [k, v] of [['x', on.offsetLeft], ['y', on.offsetTop], ['w', on.offsetWidth], ['h', on.offsetHeight]] as const) g.style.setProperty(`--t${k}`, `${v}px`); };
+    put(); if (first.current) { first.current = false; requestAnimationFrame(() => g.classList.add('live')); } const o = new ResizeObserver(put); o.observe(g); return () => o.disconnect();
+  }, [dep]);
+  return r;
+}
 export function Segs<T extends string>({ options, value, onChange, label }: { options: [T, string][]; value: T; onChange: (v: T) => void; label: string }) {
-  return <div class="segs" role="group" aria-label={label}>{options.map(([id, n]) => <button type="button" key={id} class={value === id ? 'on' : ''} aria-pressed={value === id} onClick={() => onChange(id)}>{n}</button>)}</div>;
+  const r = useThumb<HTMLDivElement>(value);
+  return <div ref={r} class="segs thumbed" role="group" aria-label={label}><i class="thumb" />{options.map(([id, n]) => <button type="button" key={id} class={value === id ? 'on' : ''} aria-pressed={value === id} onClick={() => onChange(id)}>{n}</button>)}</div>;
 }
 export const Swatches = ({ value, onChange, label }: { value: string[]; onChange: (v: string[]) => void; label: string }) => <div class="swatches" role="group" aria-label={label}>{PALETTE.map(c => { const on = value.includes(c.name); return <button type="button" key={c.name} class={on ? 'on' : ''} aria-pressed={on} aria-label={c.name} title={c.name} onClick={() => onChange(on ? value.filter(x => x !== c.name) : [...value, c.name])}><i style={{ background: c.hex }} /><small>{c.name}</small></button>; })}</div>;
 export const Dot = ({ c }: { c: GColor }) => <i class="dot" style={{ background: c.hex }} title={c.name} />;

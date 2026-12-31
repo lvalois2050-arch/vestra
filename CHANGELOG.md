@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 1.3.0 · 2026-12-31
+Cristal y movimiento a partir de dos grabaciones del usuario (barra de Apple Music).
+- Barra inferior de cristal con un lente que se infla al tocarla, amplía y tiñe la sección, sigue el dedo y se posa con un resorte. Al arrastrar, la pantalla cambia al soltar.
+- Transición entre secciones, y deslizamiento lateral al entrar en una pantalla o volver.
+- Paneles, tarjetas, botones y hojas de cristal sobre un fondo con los colores de las prendas.
+- La opción elegida se desliza en clima, formalidad, estado y selectores.
+- Todo respeta "Reducir movimiento" y "Reducir transparencia", de VESTRA y del iPhone.
+
 ## 1.2.0 · 2026-12-31
 Rediseño de la interfaz a partir de capturas y una referencia del usuario.
 - Corregido: texto cortado bajo la hora, contenido visible entre el botón y la barra, enlaces desalineados, espacio vacío arriba y fecha en inglés.

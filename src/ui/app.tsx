@@ -1,10 +1,11 @@
 import { useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { eventById, recordFrom, run as runEngine, set, setStatusMany, tax, useStore } from '../data/store';
-import { Btn, Empty, Icon, Link, Overlays, Page, IconBtn, Photo, Ring, act as run, go, scroller, toTop, toast, useHaze } from './kit';
+import { Btn, Empty, Icon, Link, Overlays, Page, IconBtn, Photo, Ring, act as run, go, scroller, still, takeMove, toast, useHaze } from './kit';
 import { Detail, Register, Wardrobe } from './wardrobe';
 import { Editor, Generator, History, LookView, Results, palette, Saved, openRecord } from './outfits';
 import { CollectionPage, Library } from './inspiration';
 import { BackupPage, CategoriesPage, EventsPage, Learned, Pairs, ProfileHub, RulesPage, SettingsPage, StyleProfile, TrendsPage, backupText } from './profile';
+import { NavBar, TABS } from './nav';
 import { Review } from './review';
 import { LABELS } from '../core/taxonomy';
 import { isoDate } from '../core/garment';
@@ -36,16 +37,31 @@ function Laundry() {
   return <Page title="Lavandería" back="inicio" foot={l.length > 0 && <Btn kind="main" icon="check" onClick={run(async () => { const ids = l.map(g => g.id); await setStatusMany(ids, 'limpia'); toast('Todo limpio', { label: 'Deshacer', run: run(() => setStatusMany(ids, 'lavanderia')) }); })}>Marcar todo como limpio</Btn>}>{!l.length ? <Empty icon="wash" title="Todo está limpio" /> : <div class="group mt">{l.map(g => <button type="button" class="lrow" key={g.id} onClick={run(() => setStatusMany([g.id], 'limpia'))}><Photo g={g} /><span class="grow"><b>{g.name}</b><small>Toca si ya está limpia</small></span><Icon n="check" /></button>)}</div>}</Page>;
 }
 
-const TABS = [['inicio', 'Inicio', 'home'], ['armario', 'Armario', 'hanger'], ['outfit', 'Outfits', 'spark'], ['inspiracion', 'Inspiración', 'image'], ['perfil', 'Perfil', 'user']] as const;
 const OWNER: Record<string, string> = { prenda: 'armario', registro: 'armario', revisar: 'armario', resultados: 'outfit', editor: 'outfit', coleccion: 'inspiracion', lavanderia: 'inicio' };
 const parse = () => { const [r = 'inicio', id] = location.hash.replace(/^#\/?/, '').split('/'); return { r: r || 'inicio', id: id ? decodeURIComponent(id) : undefined }; };
 const scroll = new Map<string, number>();
+const isRoot = (r: string) => TABS.some(t => t[0] === r), order = (r: string) => TABS.findIndex(t => t[0] === r);
+
+/**
+ * Transición entre pantallas. La anterior queda un instante como copia inmóvil para poder animar ambas a la vez.
+ * Entre pestañas: disolvencia con un leve desplazamiento. Hacia dentro o atrás: deslizamiento lateral, como en iOS.
+ */
+function ghost(kind: string) {
+  document.querySelectorAll('.ghost').forEach(g => g.remove()); const m = document.querySelector('main'); if (!m || !kind || still()) return;
+  const g = document.createElement('div'); g.className = `ghost out-${kind}`; g.inert = true; g.setAttribute('aria-hidden', 'true'); g.style.cssText = m.style.cssText;
+  const copy = m.cloneNode(true) as HTMLElement; copy.querySelectorAll('.upd').forEach(x => x.remove()); copy.querySelectorAll('img').forEach(i => { i.decoding = 'sync'; });
+  const live = m.querySelectorAll<HTMLInputElement>('input:not([type=file]),textarea,select'); copy.querySelectorAll<HTMLInputElement>('input:not([type=file]),textarea,select').forEach((x, i) => { x.value = live[i].value; });
+  g.append(...copy.childNodes); m.after(g);
+  const old = m.querySelectorAll('.scroll,.hs,.rail'); g.querySelectorAll('.scroll,.hs,.rail').forEach((x, i) => { x.scrollTop = old[i].scrollTop; x.scrollLeft = old[i].scrollLeft; });
+  setTimeout(() => g.remove(), 480);
+}
 
 export function App() {
-  const s = useStore(), [{ r, id }, setR] = useState(parse()), [upd, setUpd] = useState<(() => void) | null>(null);
+  const s = useStore(), [{ r, id }, setR] = useState(parse()), [upd, setUpd] = useState<(() => void) | null>(null), [move, setMove] = useState('');
   useLayoutEffect(() => {
-    let last = location.hash, y = 0; const track = (e: Event) => { const t = e.target as HTMLElement; if (location.hash === last && t.classList?.contains('scroll')) y = t.scrollTop; }; addEventListener('scroll', track, { passive: true, capture: true });
-    const f = () => { scroll.set(last, y); last = location.hash; document.querySelectorAll('dialog[open]').forEach(d => (d as HTMLDialogElement).close()); document.documentElement.classList.remove('modal'); setR(parse()); const to = ['#/armario', '#/resultados', '#/inspiracion', '#/historial', '#/favoritos'].includes(last) ? scroll.get(last) ?? 0 : 0; y = to; requestAnimationFrame(() => requestAnimationFrame(() => scroller()?.scrollTo(0, to))); };
+    let last = location.hash, y = 0, shown = { r, id }; const track = (e: Event) => { const t = e.target as HTMLElement; if (location.hash === last && t.classList?.contains('scroll')) y = t.scrollTop; }; addEventListener('scroll', track, { passive: true, capture: true });
+    const f = () => { const from = shown.r, to1 = parse().r, m = takeMove(), kind = m && (isRoot(from) && isRoot(to1) ? (order(to1) >= order(from) ? 'next' : 'prev') : m === 'swap' ? 'next' : m);
+      scroll.set(last, y); last = location.hash; document.querySelectorAll('dialog[open]').forEach(d => (d as HTMLDialogElement).close()); document.documentElement.classList.remove('modal'); ghost(kind); shown = parse(); setMove(still() ? '' : kind); setR(shown); const to = ['#/armario', '#/resultados', '#/inspiracion', '#/historial', '#/favoritos'].includes(last) ? scroll.get(last) ?? 0 : 0; y = to; requestAnimationFrame(() => requestAnimationFrame(() => scroller()?.scrollTo(0, to))); };
     addEventListener('hashchange', f); if (parse().r !== r || parse().id !== id) f(); const u = (e: Event) => setUpd(() => (e as CustomEvent).detail); addEventListener('vestra-update', u); return () => { removeEventListener('hashchange', f); removeEventListener('vestra-update', u); removeEventListener('scroll', track, { capture: true }); };
   }, []);
   const x = s.settings;
@@ -61,7 +77,7 @@ export function App() {
     case 'inspiracion': return <Library />; case 'coleccion': return <CollectionPage key={id} id={id ?? ''} />; case 'perfil': return <ProfileHub />; case 'estilo': return <StyleProfile />; case 'aprendido': return <Learned />; case 'parejas': return <Pairs />;
     case 'ajustes': return <SettingsPage />; case 'reglas': return <RulesPage />; case 'tendencias': return <TrendsPage />; case 'eventos': return <EventsPage />; case 'categorias': return <CategoriesPage />; case 'respaldo': return <BackupPage />; case 'lavanderia': return <Laundry />; case 'revisar': return <Review />;
     default: return <Page title="Pantalla no encontrada" back="inicio"><Empty title="Esta dirección no existe" /></Page>; } })();
-  const tab = TABS.some(t => t[0] === r) ? r : OWNER[r] ?? 'perfil';
-  return <><div class="haze" aria-hidden="true" /><main key={r + (id ?? '')}>{upd && <div class="upd" role="status"><p>Hay una versión nueva. Tus datos se conservan.</p><Btn kind="main" onClick={upd}>Actualizar</Btn></div>}{page}</main>
-    <nav class="tabs glass" aria-label="Principal">{TABS.map(([k, l, i]) => <button type="button" key={k} class={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => (r === k ? toTop(true) : go(k))}><Icon n={i} s={23} /><span>{l}</span></button>)}</nav><Overlays /></>;
+  const tab = isRoot(r) ? r : OWNER[r] ?? 'perfil';
+  return <><main key={r + (id ?? '')} class={move && `in-${move}`}>{page}</main>
+    <NavBar tab={tab} />{upd && <div class="upd glass" role="status"><p>Hay una versión nueva. Tus datos se conservan.</p><Btn kind="main" onClick={upd}>Actualizar</Btn></div>}<Overlays /></>;
 }

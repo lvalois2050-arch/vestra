@@ -1,4 +1,4 @@
-# Sistema de diseño (1.2.0)
+# Sistema de diseño (1.3.0)
 
 **Idea:** las prendas ponen el color. El velo superior y el anillo de puntuación toman los tonos del outfit en pantalla; todo lo demás es blanco, gris y negro. Sin outfit, el velo usa burdeos y lila.
 
@@ -13,6 +13,8 @@
 **Estructura:** `Page` = cabecera fija, `.scroll` y controles. El documento no se desplaza: evita que iOS dibuje contenido bajo la hora. `.scroll` se desvanece antes de los controles.
 **Navegación:** pestañas raíz con título a la izquierda y barra inferior; pantallas internas con título centrado y volver. Con botón principal (`task`) la barra se oculta.
 **Tipografía:** San Francisco con `-apple-system-body`: títulos en peso 500.
-**Cristal:** solo la barra inferior y los avisos.
+**Cristal:** la barra, los avisos, los botones flotantes y las hojas desenfocan lo que tienen detrás. Paneles y tarjetas son translúcidos sin desenfoque propio (detrás solo hay color), para no gastar batería.
+
+**Movimiento:** resortes (`--spring` en CSS; `nav.tsx` para el lente). Entre secciones, disolvencia de 130 ms y ajuste de 26 px; hacia dentro o atrás, deslizamiento de 400 ms.
 **Accesibilidad:** contraste AA y desbordes comprobados en claro y oscuro; los íconos sin texto tienen nombre para VoiceOver.
 **Revisar:** `npx tsx scripts/shots.ts [dark] [alto]` guarda capturas con las áreas seguras del iPhone.

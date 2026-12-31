@@ -20,3 +20,5 @@ Todas del 2026-12-30.
 | 14 | Las prendas importadas esperan confirmación | Una categoría equivocada daría malos outfits | Agregarlas directo | Un paso más, en bloque | Sí |
 | 15 | Desplazar solo el contenido, no el documento | iOS dibujaba texto bajo la hora | Tapar con un degradado (falló en el iPhone) | Tocar la hora ya no sube al inicio; se logra tocando la pestaña activa | Sí |
 | 16 | Color de la interfaz tomado de las prendas | Identidad propia frente a la referencia | Degradado fijo | Outfits neutros usan el tono base | Sí |
+| 17 | Lente de la barra con copias del ícono ampliadas y teñidas, más un resorte propio | Safari no permite doblar la imagen de atrás con filtros SVG en `backdrop-filter` | Refracción con filtro SVG (solo Chrome), WebGL | El borde del lente imita la refracción sobre los íconos; el contenido de atrás se desenfoca, no se deforma | Sí |
+| 18 | Transiciones con una copia inmóvil de la pantalla anterior | Conserva el desplazamiento y funciona igual en todos los navegadores | View Transitions | El gesto de volver de iOS no se anima dos veces | Sí |

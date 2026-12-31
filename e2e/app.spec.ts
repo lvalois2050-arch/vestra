@@ -111,7 +111,7 @@ test('todas las pantallas: sin desbordes, con objetivos táctiles amplios, contr
         const out: string[] = [], W = innerWidth; for (const e of [document.documentElement, ...document.querySelectorAll('.scroll')]) if (e.scrollWidth > W + 1) out.push(`desborde ${e.scrollWidth}`);
         for (const b of document.querySelectorAll<HTMLElement>('button,label.btn,input,select')) { if (b.matches('input[type=file],input[type=range]') || !b.offsetWidth) continue; const q = b.getBoundingClientRect(); if (q.height < 32 || q.width < 26) out.push(`pequeño ${Math.round(q.width)}×${Math.round(q.height)} ${b.textContent || b.getAttribute('aria-label')}`); if (!(b.textContent?.trim() || b.getAttribute('aria-label') || b.closest('label'))) out.push('sin nombre: ' + b.outerHTML.slice(0, 80)); }
         const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!, rgb = (c: string) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; }, lum = (c: number[]) => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-        for (const el of document.querySelectorAll<HTMLElement>('main *')) { if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()) || !el.offsetWidth || el.closest('.photo,.glass,:disabled,[style*="opacity"]')) continue; let p: HTMLElement | null = el, bg = [0, 0, 0, 0]; while (p && bg[3] < 250) { bg = rgb(getComputedStyle(p).backgroundColor); p = p.parentElement; } const a = lum(rgb(getComputedStyle(el).color)), b = lum(bg), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (k < 4.5) out.push(`contraste ${k.toFixed(2)} "${el.textContent!.slice(0, 30)}"`); }
+        for (const el of document.querySelectorAll<HTMLElement>('main *')) { if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()) || !el.offsetWidth || el.closest('.photo,.glass,:disabled,[style*="opacity"]')) continue; let p: HTMLElement | null = el, bg = [0, 0, 0, 0]; while (p && bg[3] < 250) { const th = p.parentElement?.querySelector<HTMLElement>(':scope>.thumb'), q = p.getBoundingClientRect(), t = th?.getBoundingClientRect(); bg = rgb(getComputedStyle(t && Math.abs(t.x - q.x) < 2 && Math.abs(t.y - q.y) < 2 && Math.abs(t.width - q.width) < 2 ? th! : p).backgroundColor); p = p.parentElement; } const a = lum(rgb(getComputedStyle(el).color)), b = lum(bg), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (k < 4.5) out.push(`contraste ${k.toFixed(2)} "${el.textContent!.slice(0, 30)}"`); }
         return [...new Set(out)];
       });
       expect(bad, `${scheme} ${w} ${r}`).toEqual([]);
@@ -121,7 +121,7 @@ test('todas las pantallas: sin desbordes, con objetivos táctiles amplios, contr
 
 test('ningún botón sin función', async ({ page, app, errors, browserName }) => {
   test.skip(browserName === 'webkit', 'El recorrido de botones es independiente del motor');
-  test.setTimeout(560000);
+  test.setTimeout(560000); await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(app.url); for (const i of [0, 2, 10, 11, 14, 16, 18]) await addByUi(page, app.url, SET[i]); await queue(page, app.url);
   const snap = () => page.evaluate(() => location.hash + '|' + document.documentElement.className + document.documentElement.dataset.theme + document.documentElement.style.cssText + '|' + (document.querySelector('.scroll')?.scrollTop ?? 0) + '|' + document.body.innerHTML.replace(/blob:[^"]+/g, '')), dead: string[] = []; let n = 0;
   for (const r of ROUTES.filter(x => !process.env.ONLY || process.env.ONLY === x)) {
@@ -143,4 +143,19 @@ test('ningún botón sin función', async ({ page, app, errors, browserName }) =
 test('nunca se queda en la pantalla de carga: 40 aperturas con cuadros retrasados', async ({ page, app, errors }) => {
   await page.addInitScript(() => { const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => window.setTimeout(() => r(f), 400) as unknown as number; });
   await page.goto(app.url); for (let i = 0; i < 40; i++) { await page.reload(); await page.evaluate(() => { location.hash = '#/armario'; }); await expect(page.locator('main h1')).toHaveText('Armario', { timeout: 4000 }); await page.evaluate(() => { location.hash = '#/perfil'; }); }
+});
+
+test('la barra de cristal sigue el dedo y cambia de sección al soltar', async ({ page, app, errors }) => {
+  await page.goto(app.url); await page.getByRole('navigation', { name: 'Principal' }).waitFor(); await page.getByRole('button', { name: 'Armario', exact: true }).first().waitFor();
+  const nav = page.locator('nav.tabs'), b = (await nav.boundingBox())!, x = (i: number) => b.x + (b.width * (i + 0.5)) / 5, y = b.y + b.height / 2, lens = async () => { const l = (await page.locator('.lens').boundingBox())!; return { x: l.x + l.width / 2, h: l.height }; };
+  const calm = await lens(); await page.mouse.move(x(0), y); await page.mouse.down(); await page.waitForTimeout(700); expect((await lens()).h).toBeGreaterThan(calm.h * 1.15);
+  await page.mouse.move(x(2.4), y, { steps: 8 }); await expect.poll(async () => Math.abs((await lens()).x - x(2.4))).toBeLessThan(3); expect(page.url()).not.toContain('outfit');
+  await page.mouse.up(); await expect(page).toHaveURL(/#\/outfit$/); await expect(page.getByRole('heading', { name: '¿Para qué te vistes?' })).toBeVisible();
+  await expect.poll(async () => Math.abs((await lens()).x - x(2))).toBeLessThan(1.5); await expect.poll(async () => Math.abs((await lens()).h - calm.h)).toBeLessThan(1); await expect(page.locator('.ghost')).toHaveCount(0);
+  // Toques seguidos: gana el último y no quedan copias de pantallas anteriores.
+  for (const i of [1, 3, 0, 4]) await page.mouse.click(x(i), y); await expect(page).toHaveURL(/#\/perfil$/); await expect(page.locator('.ghost')).toHaveCount(0); await expect(page.locator('nav.tabs [aria-current=page]')).toHaveText('Perfil');
+  // Teclado, y sin animaciones cuando el iPhone las reduce.
+  await page.locator('nav.tabs button').nth(1).focus(); await page.waitForTimeout(550); await page.keyboard.press('Enter'); await page.locator('nav.tabs button').nth(3).focus(); await page.keyboard.press('Enter'); await expect(page).toHaveURL(/#\/inspiracion$/); await page.locator('nav.tabs button').nth(1).focus(); await page.keyboard.press('Enter'); await expect(page).toHaveURL(/#\/armario$/);
+  await expect(page.locator('nav.tabs [aria-current=page]')).toHaveText('Armario'); await expect(page.locator('.ghost')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.mouse.click(x(0), y); await expect(page).toHaveURL(/#\/inicio$/); await expect(page.locator('nav.tabs [aria-current=page]')).toHaveText('Inicio'); expect(await page.locator('.ghost').count()).toBe(0); expect(Math.abs((await lens()).x - x(0))).toBeLessThan(6);
 });
