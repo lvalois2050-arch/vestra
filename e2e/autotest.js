@@ -22,12 +22,12 @@
     }
     if (phase === '2') {
       await go('armario'); await rep('persiste tras recargar', (await photos('fotos tras recargar')) + ' fotos'); await fits('armario');
-      await go('outfit'); await fits('generador'); await tap('Cita romántica'); await tap('Frío'); await tap('Generar outfits'); await until(() => document.querySelector('.card .look img'), 'resultados'); await W(500); await rep('genera', document.querySelector('.card .names').textContent); await fits('resultados');
+      await go('outfit'); await fits('generador'); await tap('Salidas'); await tap('Cita romántica'); await tap('Frío'); await tap('Generar outfits'); await until(() => document.querySelector('.card .look img'), 'resultados'); await W(500); await rep('genera', document.querySelector('.card .names').textContent); await fits('resultados');
       document.querySelector('.card button').click(); await until(() => document.querySelector('.pieces .row'), 'editor'); await W(400); await fits('editor'); await rep('editor', document.querySelectorAll('.pieces .row').length + ' piezas');
       await go('respaldo'); await tap('Preparar respaldo'); await until(() => T('Guardar en Archivos'), 'respaldo'); await rep('respaldo', document.querySelector('.note').textContent);
       const zip = new File(['x'], 'a.zip', { type: 'application/zip' }); await rep('capacidades', JSON.stringify({ compartirZip: !!navigator.canShare?.({ files: [zip] }), persistente: await navigator.storage?.persisted?.(), dialogo: !!HTMLDialogElement, controlada: !!navigator.serviceWorker.controller }));
       await until(() => navigator.serviceWorker.controller, 'service worker'); await rep('apagar'); sessionStorage.setItem('fase', '3'); location.reload(); return;
     }
-    await go('armario'); await rep('sin servidor', (await photos('fotos sin servidor')) + ' fotos'); await go('outfit'); await tap('Cita romántica'); await tap('Frío'); await tap('Generar outfits'); await until(() => document.querySelector('.card .look img'), 'generar sin servidor'); await W(400); await rep('fin', 'genera sin servidor');
+    await go('armario'); await rep('sin servidor', (await photos('fotos sin servidor')) + ' fotos'); await go('outfit'); await tap('Salidas'); await tap('Cita romántica'); await tap('Frío'); await tap('Generar outfits'); await until(() => document.querySelector('.card .look img'), 'generar sin servidor'); await W(400); await rep('fin', 'genera sin servidor');
   } catch (e) { await rep('error en fase ' + phase, String(e && e.message || e) + ' | ' + location.hash + ' | aviso: ' + (document.querySelector('.toast')?.textContent ?? 'ninguno') + ' | ' + [...document.querySelectorAll('.foot button')].map(b => b.textContent + (b.disabled ? ' (inactivo)' : '')).join(', '), false); }
 })();

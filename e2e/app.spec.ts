@@ -106,7 +106,7 @@ test('todas las pantallas: sin desbordes, con objetivos táctiles amplios, contr
   for (const scheme of ['light', 'dark'] as const) for (const w of [440, 375]) {
     await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width: w, height: w === 440 ? 956 : 667 });
     for (const r of ROUTES.filter(x => !process.env.ONLY || process.env.ONLY === x)) {
-      await page.evaluate(x => { location.hash = '#/' + x; }, r); await page.waitForTimeout(330);
+      await page.evaluate(x => { location.hash = '#/' + x; }, r); await page.waitForTimeout(330); await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0))), new Promise(r => setTimeout(r, 4000))]));
       const bad = await page.evaluate(() => {
         const out: string[] = [], W = innerWidth; for (const e of [document.documentElement, ...document.querySelectorAll('.scroll')]) if (e.scrollWidth > W + 1) out.push(`desborde ${e.scrollWidth}`);
         for (const b of document.querySelectorAll<HTMLElement>('button,label.btn,input,select')) { if (b.matches('input[type=file],input[type=range]') || !b.offsetWidth) continue; const q = b.getBoundingClientRect(); if (q.height < 32 || q.width < 26) out.push(`pequeño ${Math.round(q.width)}×${Math.round(q.height)} ${b.textContent || b.getAttribute('aria-label')}`); if (!(b.textContent?.trim() || b.getAttribute('aria-label') || b.closest('label'))) out.push('sin nombre: ' + b.outerHTML.slice(0, 80)); }

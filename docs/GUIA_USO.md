@@ -6,7 +6,9 @@
 
 **Quitar fondo liso.** Se activa solo si el fondo es uniforme. Si borra parte de la prenda (pasa con blanco sobre blanco), desactívalo. Tu foto original siempre se conserva.
 
-**Armar un outfit.** Outfits → evento, clima y, si quieres, temperatura → **Generar**. Necesitas al menos una prenda superior, una inferior y un calzado limpios. Si falta algo, VESTRA te dice qué.
+**Armar un outfit.** Outfits → elige un grupo (Día a día, Salidas, Trabajo y formal, Deporte, Fechas, Por estilo, Viaje) y una opción; la lupa busca entre todas. Ajusta clima y temperatura → **Generar**. Primero verás outfits con tu ropa y después los que se completan con una compra.
+
+**Ideas de compra.** Las prendas con una bolsita no las tienes: son dibujos de tipos de prenda habituales en H&M y Lefties. Tócalas para buscarlas en la tienda, marcarlas con "La quiero" o agregar la foto real que encontraste. Al comprarla toca **Ya la compré**. Todo el catálogo está en Armario → bolsita. Si solo quieres tu ropa, apaga "Completar con ideas de compra" en Outfits.
 
 **Editar.** Toca una prenda del outfit: *Cambiar* muestra opciones compatibles, *Otra* pone la siguiente, *Bloquear* la fija y *Ocultar* solo la quita de la vista. En "Piezas" puedes elegir varias y regenerarlas juntas.
 
