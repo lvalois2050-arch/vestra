@@ -49,7 +49,7 @@ const isRoot = (r: string) => TABS.some(t => t[0] === r), order = (r: string) =>
 function ghost(kind: string) {
   document.querySelectorAll('.ghost').forEach(g => g.remove()); const m = document.querySelector('main'); if (!m || !kind || still()) return;
   const g = document.createElement('div'); g.className = `ghost out-${kind}`; g.inert = true; g.setAttribute('aria-hidden', 'true'); g.style.cssText = m.style.cssText;
-  const copy = m.cloneNode(true) as HTMLElement; copy.querySelectorAll('.upd').forEach(x => x.remove()); copy.querySelectorAll('img').forEach(i => { i.decoding = 'sync'; });
+  const copy = m.cloneNode(true) as HTMLElement; copy.querySelectorAll('input[type=file]').forEach(x => x.remove()); copy.querySelectorAll('img').forEach(i => { i.decoding = 'sync'; });
   const live = m.querySelectorAll<HTMLInputElement>('input:not([type=file]),textarea,select'); copy.querySelectorAll<HTMLInputElement>('input:not([type=file]),textarea,select').forEach((x, i) => { x.value = live[i].value; });
   g.append(...copy.childNodes); m.after(g);
   const old = m.querySelectorAll('.scroll,.hs,.rail'); g.querySelectorAll('.scroll,.hs,.rail').forEach((x, i) => { x.scrollTop = old[i].scrollTop; x.scrollLeft = old[i].scrollLeft; });

@@ -17,10 +17,10 @@ export function NavBar({ tab }: { tab: string }) {
     const n = nav.current; if (!n || !m.w) return;
     const k = Math.max(0, m.k.p), fast = Math.min(1, Math.abs(m.x.v) / 1500), w = (cell() - 2) * (1 + 0.27 * k) * (1 + 0.16 * fast * k), h = (H - PAD * 2) * (1 + 0.29 * k) * (1 - 0.1 * fast * k), x = m.x.p;
     const s = n.style, px = (v: number) => `${v.toFixed(2)}px`;
-    s.setProperty('--x', px(x)); s.setProperty('--w', px(w)); s.setProperty('--h', px(h)); s.setProperty('--k', Math.min(1, k).toFixed(3)); s.setProperty('--W', px(m.w));
+    s.setProperty('--x', px(x)); s.setProperty('--w', px(w)); s.setProperty('--h', px(h)); s.setProperty('--k', Math.min(1, k).toFixed(3)); s.setProperty('--W', px(m.w)); n.classList.toggle('calm', k < 0.004);
   };
   const tick = (t: number) => {
-    let dt = Math.min(0.034, (t - m.last) / 1000 || 0.016); m.last = t;
+    let dt = Math.min(0.25, Math.max(0, t - m.last) / 1000 || 0.016); m.last = t;
     // Al llegar a su sitio el lente se desinfla; con el dedo encima permanece inflado.
     m.k.to = m.down || Math.abs(m.x.to - m.x.p) > cell() * 0.16 ? 1 : 0;
     for (; dt > 0; dt -= 0.004) { const d = Math.min(0.004, dt); step(m.x, m.down && m.moved ? 900 : 330, m.down && m.moved ? 56 : 27, d); step(m.k, 330, 25, d); }

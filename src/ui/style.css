@@ -33,7 +33,7 @@ button.round:not([class*=bg-]),.round{background:var(--sf)}.round{width:44px;hei
 .copy{inset:auto;width:var(--W);height:62px;left:calc(var(--w)/2 - var(--x));top:calc(var(--h)/2 - 31px);transform-origin:var(--x) 31px}.core{transform:scale(calc(1 + .13*var(--k)))}
 .rim{transform:scale(1.42,1.5);opacity:var(--k);filter:drop-shadow(1.5px 0 rgba(0,190,255,.75)) drop-shadow(-1.500px 0 rgba(255,70,120,.7))}
 .lens .rim{-webkit-mask-image:radial-gradient(ellipse calc(var(--w)*.352) calc(var(--h)*.334) at var(--x) 31px,transparent 84%,#000 97%);mask-image:radial-gradient(ellipse calc(var(--w)*.352) calc(var(--h)*.334) at var(--x) 31px,transparent 84%,#000 97%)}
-.rim small{opacity:.5}
+.rim small{opacity:.5}.calm :is(.rim,.shine),.calm .lens:before{display:none}
 .shine{position:absolute;inset:0;border-radius:inherit;opacity:var(--k);box-shadow:inset 0 0 0 .75px rgba(255,255,255,.75),inset 0 2.5px 4px -1px #fff,inset 0 -3px 5px -2px rgba(255,255,255,.9),inset 3px 0 5px -3px rgba(0,190,255,.55),inset -3px 0 5px -3px rgba(255,80,130,.5),inset 0 0 0 1.5px rgba(20,20,30,.12),inset 0 0 14px rgba(20,20,30,.05)}:root[data-theme=dark] .shine{box-shadow:inset 0 0 0 .75px rgba(255,255,255,.35),inset 0 2.5px 4px -1px rgba(255,255,255,.65),inset 0 -3px 5px -2px rgba(255,255,255,.4),inset 3px 0 5px -3px rgba(0,190,255,.6),inset -3px 0 5px -3px rgba(255,80,130,.55)}
 :root.no-glass .tb-edge{display:none}
 .foot{position:absolute;left:0;right:0;margin:auto;bottom:var(--nav);transform:translateY(-10px);width:min(520px,calc(100% - 2*var(--pad)));z-index:15;display:flex;gap:8px}.task .foot{bottom:max(14px,env(safe-area-inset-bottom));transform:none}.foot .btn{flex:1;min-height:54px}.foot .btn.soft,.foot .btn.glass{flex:0 1 auto;padding-inline:20px;background:var(--sf)}

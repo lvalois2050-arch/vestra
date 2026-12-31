@@ -148,7 +148,7 @@ test('nunca se queda en la pantalla de carga: 40 aperturas con cuadros retrasado
 test('la barra de cristal sigue el dedo y cambia de sección al soltar', async ({ page, app, errors }) => {
   await page.goto(app.url); await page.getByRole('navigation', { name: 'Principal' }).waitFor(); await page.getByRole('button', { name: 'Armario', exact: true }).first().waitFor();
   const nav = page.locator('nav.tabs'), b = (await nav.boundingBox())!, x = (i: number) => b.x + (b.width * (i + 0.5)) / 5, y = b.y + b.height / 2, lens = async () => { const l = (await page.locator('.lens').boundingBox())!; return { x: l.x + l.width / 2, h: l.height }; };
-  const calm = await lens(); await page.mouse.move(x(0), y); await page.mouse.down(); await page.waitForTimeout(700); expect((await lens()).h).toBeGreaterThan(calm.h * 1.15);
+  const calm = await lens(); await page.mouse.move(x(0), y); await page.mouse.down(); await expect.poll(async () => (await lens()).h).toBeGreaterThan(calm.h * 1.2);
   await page.mouse.move(x(2.4), y, { steps: 8 }); await expect.poll(async () => Math.abs((await lens()).x - x(2.4))).toBeLessThan(3); expect(page.url()).not.toContain('outfit');
   await page.mouse.up(); await expect(page).toHaveURL(/#\/outfit$/); await expect(page.getByRole('heading', { name: '¿Para qué te vistes?' })).toBeVisible();
   await expect.poll(async () => Math.abs((await lens()).x - x(2))).toBeLessThan(1.5); await expect.poll(async () => Math.abs((await lens()).h - calm.h)).toBeLessThan(1); await expect(page.locator('.ghost')).toHaveCount(0);
