@@ -9,11 +9,11 @@ export const startImport = (files: File[]) => { importMany(files).catch(fail); g
 const SURE = { alta: 0, media: 1, baja: 2 };
 
 export function Review() {
-  const s = useStore(), tx = tax(), list = s.garments.filter(g => g.review), job = s.importing, [sel, setSel] = useState<string[]>([]), [move, setMove] = useState<Garment[] | null>(null);
+  const s = useStore(), tx = tax(), list = s.garments.filter(g => g.review).sort((a, b) => a.createdAt - b.createdAt),  job = s.importing, [sel, setSel] = useState<string[]>([]), [move, setMove] = useState<Garment[] | null>(null);
   useEffect(() => { const f = (e: Event) => { const { repeated, failed } = (e as CustomEvent).detail; const m = [repeated && `${repeated} ya ${repeated === 1 ? 'estaba' : 'estaban'} en tu armario`, failed.length && `${failed.length} no se ${failed.length === 1 ? 'pudo' : 'pudieron'} abrir`].filter(Boolean).join('. '); toast(m || 'Fotos listas para revisar'); }; addEventListener('vestra-importado', f); return () => removeEventListener('vestra-importado', f); }, []);
   const picked = list.filter(g => sel.includes(g.id)), ready = list.filter(g => g.category), cats = [...new Set(list.map(g => g.category))].map(c => ({ c, l: list.filter(g => g.category === c) }));
   // Primero lo que necesita tu decisión; después, de menor a mayor confianza.
-  const worst = (l: Garment[]) => Math.max(...l.map(g => SURE[g.review!.confidence])); cats.sort((a, b) => Number(!!a.c) - Number(!!b.c) || worst(b.l) - worst(a.l) || b.l.length - a.l.length);
+  const worst = (l: Garment[]) => Math.max(...l.map(g => SURE[g.review!.confidence])); cats.sort((a, b) => Number(!!a.c) - Number(!!b.c) || worst(b.l) - worst(a.l) || b.l.length - a.l.length || a.c.localeCompare(b.c));
   const confirm = (l: Garment[]) => act(async () => { const before = l; await saveMany(l.map(({ review: _, ...g }) => g as Garment)); setSel(x => x.filter(i => !l.some(g => g.id === i))); toast(`${l.length} ${l.length === 1 ? 'prenda agregada' : 'prendas agregadas'} a tu armario`, { label: 'Deshacer', run: act(() => saveMany(before)) }); });
   const flip = (id: string) => setSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
   const foot = sel.length ? <><Btn onClick={() => setMove(picked)}>Categoría</Btn><Btn kind="main" disabled={picked.some(g => !g.category)} onClick={confirm(picked)}>Confirmar {sel.length}</Btn></> : ready.length > 0 && !job && <Btn kind="main" icon="check" onClick={confirm(ready)}>Confirmar {ready.length === list.length ? 'todas' : `las ${ready.length} clasificadas`}</Btn>;

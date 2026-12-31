@@ -1,6 +1,6 @@
 // Prueba en Safari real dentro del simulador de iPhone (macOS). La página se prueba a sí misma con un guion que solo existe
 // en este servidor de pruebas y le informa cada paso; así no depende de safaridriver, que falla al abrir sesión en CI.
-import { execFileSync, execSync } from 'node:child_process';
+import { execFile, execFileSync, execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { serve } from './server.mjs';
 const sleep = ms => new Promise(r => setTimeout(r, ms)), sim = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 420000 });
@@ -8,8 +8,8 @@ const body = q => new Promise(ok => { let s = ''; q.on('data', d => (s += d)); q
 let id = '', down = false, end = null, shots = 0;
 const app = await serve('dist', async (q, r, p) => {
   if (p === 'reporte') {
-    const m = JSON.parse(await body(q)); console.log(m.ok === false ? 'FALLO' : 'BIEN', '·', m.step, m.info ?? '');
-    try { sim('io', id, 'screenshot', `ios-${++shots}.png`); } catch (e) { console.log('sin captura:', e.message); }
+    const m = JSON.parse(await body(q)); console.log(m.ok === false ? 'FALLO' : 'BIEN', '·', m.step, `(${m.ms} ms)`, m.info ?? '');
+    await new Promise(ok => execFile('xcrun', ['simctl', 'io', id, 'screenshot', `ios-${++shots}.png`], { timeout: 60000 }, e => { if (e) console.log('sin captura'); ok(); }));
     if (m.step === 'apagar') down = true;               // desde aquí el servidor solo acepta reportes
     if (m.ok === false || m.step === 'fin') end = m; r.writeHead(200).end('{}'); return true;
   }
