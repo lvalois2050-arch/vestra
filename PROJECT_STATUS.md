@@ -4,12 +4,9 @@ Actualizado: 2026-12-30.
 
 **Versión:** 1.0.0. Todas las funciones solicitadas están implementadas; no hay funciones simuladas.
 
-**Hecho en la fase 8:** código en GitHub; pruebas correctas en Chrome, WebKit y Safari en simulador de iPhone.
+**Publicada:** https://lvalois2050-arch.github.io/vestra/ (flujo "Probar y publicar" correcto: Chrome, WebKit y Safari en simulador de iPhone).
 
-**Pendiente (fase 8):**
-1. Usuario: activar Pages (Settings → Pages → Source: GitHub Actions). Claude no tiene permiso para hacerlo.
-2. Claude: volver a ejecutar el flujo "Probar y publicar" y confirmar el paso "publicar".
-3. Usuario: instalar en el iPhone 18 Pro Max y comprobar cámara, "Guardar en Archivos" y modo avión.
+**Pendiente (fase 8):** el usuario debe instalarla en su iPhone 18 Pro Max y comprobar lo que no se puede automatizar: abrir desde el ícono, cámara, "Guardar en Archivos", restaurar y modo avión. Hasta entonces la entrega no está cerrada.
 
 **Limitaciones conocidas:**
 - Safari decide si concede almacenamiento persistente. Eliminar la app borra los datos: se necesita respaldo.
