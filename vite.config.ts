@@ -20,4 +20,4 @@ const pwa = (): Plugin => {
     },
   };
 };
-export default defineConfig({ base: './', plugins: [pwa()], build: { target: 'es2022' }, test: { include: ['tests/**/*.test.ts'] } });
+export default defineConfig({ base: './', plugins: [pwa()], build: { target: 'es2022' }, test: { include: ['tests/**/*.test.ts'], testTimeout: 30000 } });

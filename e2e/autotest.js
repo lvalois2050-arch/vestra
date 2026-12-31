@@ -29,5 +29,5 @@
       await until(() => navigator.serviceWorker.controller, 'service worker'); await rep('apagar'); sessionStorage.setItem('fase', '3'); location.reload(); return;
     }
     await go('armario'); await rep('sin servidor', (await photos('fotos sin servidor')) + ' fotos'); await go('outfit'); await tap('Cita romántica'); await tap('Frío'); await tap('Generar outfits'); await until(() => document.querySelector('.card .look img'), 'generar sin servidor'); await W(400); await rep('fin', 'genera sin servidor');
-  } catch (e) { await rep('error en fase ' + phase, String(e && e.message || e), false); }
+  } catch (e) { await rep('error en fase ' + phase, String(e && e.message || e) + ' | ' + location.hash + ' | aviso: ' + (document.querySelector('.toast')?.textContent ?? 'ninguno') + ' | ' + [...document.querySelectorAll('.foot button')].map(b => b.textContent + (b.disabled ? ' (inactivo)' : '')).join(', '), false); }
 })();
