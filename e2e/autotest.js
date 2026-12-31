@@ -25,6 +25,6 @@
       const zip = new File(['x'], 'a.zip', { type: 'application/zip' }); await rep('capacidades', JSON.stringify({ compartirZip: !!navigator.canShare?.({ files: [zip] }), persistente: await navigator.storage?.persisted?.(), dialogo: !!HTMLDialogElement, controlada: !!navigator.serviceWorker.controller }));
       await until(() => navigator.serviceWorker.controller, 'service worker'); await rep('apagar'); sessionStorage.setItem('fase', '3'); location.reload(); return;
     }
-    await go('armario'); await rep('sin servidor', (await photos('fotos sin servidor')) + ' fotos'); await go('outfit'); await tap('Generar outfits'); await until(() => document.querySelector('.card'), 'generar sin servidor'); await rep('fin');
+    await go('armario'); await rep('sin servidor', (await photos('fotos sin servidor')) + ' fotos'); await go('outfit'); await tap('Cita romántica'); await tap('Frío'); await tap('Generar outfits'); await until(() => document.querySelector('.card .look img'), 'generar sin servidor'); await W(400); await rep('fin', 'genera sin servidor');
   } catch (e) { await rep('error en fase ' + phase, String(e && e.message || e), false); }
 })();

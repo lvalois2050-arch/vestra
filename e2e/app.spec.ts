@@ -122,3 +122,8 @@ test('ningún botón sin función', async ({ page, app, errors, browserName }) =
   }
   console.log(`Botones comprobados: ${n}`); expect(dead).toEqual([]);
 });
+
+test('nunca se queda en la pantalla de carga: 40 aperturas con cuadros retrasados', async ({ page, app, errors }) => {
+  await page.addInitScript(() => { const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => window.setTimeout(() => r(f), 400) as unknown as number; });
+  await page.goto(app.url); for (let i = 0; i < 40; i++) { await page.reload(); await expect(page.locator('main h1')).toBeVisible({ timeout: 4000 }); }
+});

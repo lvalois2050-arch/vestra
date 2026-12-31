@@ -1,5 +1,5 @@
 /** Estado de la aplicación: copia en memoria de los datos, con escritura inmediata a IndexedDB. */
-import { useEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { DB, IMAGES, explain, type StoreName } from './db';
 import { cleanImages } from './backup';
 import { defaultContext, defaultSettings, emptyProfile, normalizeGarment, uid, validateTrends } from '../core/garment';
@@ -23,8 +23,14 @@ export const state: State = {
 };
 let db: DB; export const database = () => db;
 const subs = new Set<() => void>();
-export function set(patch: Partial<State>) { Object.assign(state, patch); if ('taxonomy' in patch) txCache = null; subs.forEach(f => f()); }
-export function useStore(): State { const [, tick] = useState(0); useEffect(() => { const f = () => tick(n => n + 1); subs.add(f); return () => { subs.delete(f); }; }, []); return state; }
+let version = 0;
+export function set(patch: Partial<State>) { Object.assign(state, patch); version++; if ('taxonomy' in patch) txCache = null; subs.forEach(f => f()); }
+export function useStore(): State {
+  const [, tick] = useState(0), drawn = version;
+  // Si algo cambió entre el dibujo y la suscripción (carga muy rápida), se vuelve a dibujar para no perderlo.
+  useLayoutEffect(() => { const f = () => tick(n => n + 1); subs.add(f); if (version !== drawn) f(); return () => { subs.delete(f); }; }, []);
+  return state;
+}
 
 let txCache: Taxonomy | null = null;
 export const tax = () => (txCache ??= new Taxonomy(state.taxonomy));

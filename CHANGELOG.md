@@ -9,3 +9,5 @@ Errores encontrados y corregidos durante las pruebas:
 - Pantalones y relojes se salían de su recuadro.
 - Las casillas para elegir piezas eran pequeñas para el dedo.
 - El motor proponía chamarra con sandalias o impermeable sin lluvia (reglas nuevas LAY-07, LAY-08, CLI-09, PRO-09).
+- A veces la app se quedaba en "Abriendo tu armario" (carga más rápida que la pantalla). Lo detectaron las pruebas en Safari.
+- Fotos guardadas como bytes cuando Safari no admite Blob en su base de datos (navegación privada).
