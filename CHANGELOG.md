@@ -7,6 +7,7 @@ Rediseño de la interfaz a partir de capturas y una referencia del usuario.
 - Generador en una sola pantalla: eventos en fila, clima con íconos, temperatura con − y +.
 - Inicio muestra tu mejor opción del momento.
 - Velo superior y anillo de puntuación con los colores de las prendas.
+- Velo dibujado sin filtros, para no gastar batería de más.
 - Barra inferior compacta; se oculta en las tareas con un botón principal.
 
 ## 1.1.0 · 2026-12-30
