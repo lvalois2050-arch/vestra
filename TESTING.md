@@ -5,10 +5,10 @@ Ejecutado el 2026-12-30. Comandos: `npm test`, `npm run e2e`.
 ## Resultados
 | Conjunto | Entorno | Resultado |
 |---|---|---|
-| Unidad e integración | Node 22 | 44 de 44 |
-| Recorridos completos | Chrome 159, 440×956 y 375×667 | 5 de 5 |
-| Los mismos recorridos en WebKit | GitHub Actions | **Pendiente** |
-| Safari en simulador de iPhone | GitHub Actions, macOS | **Pendiente** |
+| Unidad e integración | Node 22 | 45 de 45 |
+| Recorridos completos | Chrome, 440×956 y 375×667 | 6 de 6 |
+| Los mismos recorridos en WebKit (motor de Safari) | GitHub Actions | 5 de 5; el de botones se ejecuta solo en Chrome |
+| Safari real en simulador de iPhone 17 Pro Max, iOS 26.2 (440×956, el más parecido disponible) | GitHub Actions, macOS | Correcto: registro con foto, recarga, generación, editor, respaldo y uso con el servidor apagado |
 | iPhone 18 Pro Max real | Dispositivo del usuario | **Pendiente** |
 
 ## Cobertura de las pruebas obligatorias
@@ -28,3 +28,8 @@ Ejecutado el 2026-12-30. Comandos: `npm test`, `npm run e2e`.
 | Ninguna conexión externa | todos los e2e |
 
 Rendimiento: generar con 315 prendas tarda unos 0.2 s en este equipo. Registro automatizado de una prenda: menos de 1 s de proceso; el tiempo real de una persona no se ha medido.
+
+No probado aún en ningún entorno automático: el menú "Guardar en Archivos" de iOS, la cámara, y la app abierta desde su ícono. Requieren el iPhone real.
+En el simulador, Safari (sin instalar) no concedió almacenamiento persistente; en la app instalada puede variar.
+
+Prueba de regresión añadida: 40 aperturas seguidas sin quedarse en la pantalla de carga (falla con el código anterior, pasa con el corregido).

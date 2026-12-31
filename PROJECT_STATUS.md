@@ -4,10 +4,12 @@ Actualizado: 2026-12-30.
 
 **Versión:** 1.0.0. Todas las funciones solicitadas están implementadas; no hay funciones simuladas.
 
+**Hecho en la fase 8:** código en GitHub; pruebas correctas en Chrome, WebKit y Safari en simulador de iPhone.
+
 **Pendiente (fase 8):**
-1. Permiso de escritura del usuario para la app de Claude en GitHub (`lvalois2050-arch/vestra`).
-2. Publicar; revisar pruebas en WebKit y simulador de iPhone.
-3. Instalación y comprobación en el iPhone 18 Pro Max del usuario.
+1. Usuario: activar Pages (Settings → Pages → Source: GitHub Actions). Claude no tiene permiso para hacerlo.
+2. Claude: volver a ejecutar el flujo "Probar y publicar" y confirmar el paso "publicar".
+3. Usuario: instalar en el iPhone 18 Pro Max y comprobar cámara, "Guardar en Archivos" y modo avión.
 
 **Limitaciones conocidas:**
 - Safari decide si concede almacenamiento persistente. Eliminar la app borra los datos: se necesita respaldo.

@@ -23,8 +23,9 @@ export function normalizeGarment(raw: Partial<Garment> & { id: string }): Garmen
   for (const [k, v] of Object.entries(raw)) if (v !== undefined) out[k] = v;
   return out as unknown as Garment;
 }
+const ONE: Record<string, string> = { playeras: 'Playera', polos: 'Polo', camisas: 'Camisa', sobrecamisas: 'Sobrecamisa', sueteres: 'Suéter', sudaderas: 'Sudadera', chalecos: 'Chaleco', chamarras: 'Chamarra', abrigos: 'Abrigo', sacos: 'Saco', blazers: 'Blazer', trajes: 'Traje', 'pantalones-casuales': 'Pantalón', 'pantalones-formales': 'Pantalón', chinos: 'Chino', shorts: 'Short', bermudas: 'Bermuda', joggers: 'Jogger', 'pantalones-deportivos': 'Pants', 'zapatos-formales': 'Zapatos', mocasines: 'Mocasines', gorras: 'Gorra', sombreros: 'Sombrero', cinturones: 'Cinturón', relojes: 'Reloj', corbatas: 'Corbata', panuelos: 'Pañuelo', bufandas: 'Bufanda', bolsas: 'Bolsa', mochilas: 'Mochila', carteras: 'Cartera', pijamas: 'Pijama', 'trajes-bano': 'Traje de baño' };
 export function autoName(tx: Taxonomy, g: Garment): string {
-  const cat = tx.cat(g.category)?.name ?? 'Prenda', sub = tx.sub(g.category, g.subcategory)?.name;
+  const cat = ONE[g.category] ?? tx.cat(g.category)?.name ?? 'Prenda', sub = tx.sub(g.category, g.subcategory)?.name;
   return [cat, sub?.toLowerCase(), g.colors[0]?.name.toLowerCase()].filter(Boolean).join(' ');
 }
 export const emptyProfile = (): Profile => ({ styles: [], colorsLiked: [], colorsAvoided: [], cuts: [], fits: [], comfort: null, formality: null, events: [], shoes: [], accessories: [], noAccessories: [] });
