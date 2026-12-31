@@ -68,8 +68,8 @@ export const saveProfile = (p: Partial<Profile>) => saveKv('profile', { ...state
 
 type Rec = { garments: Garment; outfits: OutfitRecord; collections: Collection; inspirations: Inspiration };
 async function put<K extends keyof Rec>(s: K, r: Rec[K], images?: ImageSet) {
-  const stores: StoreName[] = images ? [s, ...IMAGES] : [s];
-  await db.write(stores, o => { if (images) { o('originals').put(images.original, images.id); o('displays').put(images.display, images.id); o('thumbs').put(images.thumb, images.id); } o(s).put(r); });
+  const stores: StoreName[] = images ? [s, ...IMAGES] : [s], im = images && { o: await db.pack(images.original), d: await db.pack(images.display), t: await db.pack(images.thumb) };
+  await db.write(stores, o => { if (images && im) { o('originals').put(im.o, images.id); o('displays').put(im.d, images.id); o('thumbs').put(im.t, images.id); } o(s).put(r); });
   const l = state[s] as Rec[K][], i = l.findIndex(x => x.id === r.id); set({ [s]: i < 0 ? [...l, r] : l.map(x => (x.id === r.id ? r : x)) } as Partial<State>);
 }
 export interface ImageSet { id: string; original: Blob; display: Blob; thumb: Blob }

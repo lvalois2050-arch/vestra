@@ -11,7 +11,7 @@ async function url(kind: StoreName, id: string): Promise<string | null> {
   const k = `${kind}/${id}`, hit = cache.get(k); if (hit) { cache.delete(k); cache.set(k, hit); return hit; }
   let p = pending.get(k);
   if (!p) {
-    p = database().get<Blob>(kind, id).then(b => {
+    p = database().photo(kind, id).then(b => {
       pending.delete(k); if (!b) return null;
       const u = URL.createObjectURL(b); cache.set(k, u);
       if (cache.size > 600) { const [old, v] = cache.entries().next().value!; cache.delete(old); URL.revokeObjectURL(v); }

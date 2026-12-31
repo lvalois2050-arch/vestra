@@ -64,6 +64,15 @@ describe('respaldo', () => {
   });
 });
 describe('persistencia', () => {
+  it('si Safari rechaza Blob, guarda los bytes y todo sigue funcionando', async () => {
+    const put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v: unknown, k?: IDBValidKey) { if (v instanceof Blob) throw new DOMException('Blob no admitido', 'UnknownError'); return put.call(this, v, k as IDBValidKey); };
+    try {
+      const A = await fresh(), B = await fresh(), v = await A.pack(bytes(5)); expect(v).not.toBeInstanceOf(Blob);
+      await A.write(['garments', ...IMAGES], o => { o('garments').put({ ...g('a', 'playeras', '', 'Negro'), imageId: 'q' }); IMAGES.forEach(s => o(s).put(v, 'q')); });
+      expect(await raw((await A.photo('thumbs', 'q'))!)).toBe(await raw(bytes(5))); await restoreBackup(B, await checkBackup((await exportBackup(A, '1')).blob), 'reemplazar');
+      const id = (await B.all<any>('garments'))[0].imageId; expect(await raw((await B.photo('originals', id))!)).toBe(await raw(bytes(5)));
+    } finally { IDBObjectStore.prototype.put = put; }
+  });
   it('una actualización de esquema conserva datos y fotos', async () => {
     const A = await DB.open('up'); await seed(A); const before = await dump(A), ph = await photos(A, 'img1'); A.close();
     const B = await DB.open('up', [...MIGRATIONS, db => { db.createObjectStore('futuro'); }]); expect(await dump(B)).toEqual(before); expect(await photos(B, 'img1')).toEqual(ph);

@@ -1,6 +1,5 @@
 import { crc32, readZip, ZipWriter, type ZipEntry } from '../core/zip';
 import { normalizeGarment, uid } from '../core/garment';
-import type { Garment, Inspiration, OutfitRecord } from '../core/types';
 import { IMAGES, META, type DB, type StoreName } from './db';
 
 export const FORMAT = 'vestra-respaldo', FORMAT_VERSION = 1;
@@ -25,7 +24,7 @@ export async function exportBackup(db: DB, app: string, progress?: Progress): Pr
   }
   for (const s of IMAGES) {
     counts[s] = 0;
-    for (const id of lists[s]) { const b = await db.get<Blob>(s, id); if (!b) continue; await put(`fotos/${FOLDER[s]}/${id}`, b); counts[s]++; }
+    for (const id of lists[s]) { const b = await db.photo(s, id); if (!b) continue; await put(`fotos/${FOLDER[s]}/${id}`, b); counts[s]++; }
   }
   const m: Manifest = { format: FORMAT, version: FORMAT_VERSION, app, createdAt: now.toISOString(), counts, files };
   await zip.add('manifest.json', new Blob([JSON.stringify(m)], { type: 'application/json' }));
@@ -82,7 +81,8 @@ export async function restoreBackup(db: DB, c: Checked, mode: 'reemplazar' | 'co
     for (const [s, id] of jobs) {
       if (!map.has(id)) map.set(id, uid());
       const path = `fotos/${FOLDER[s]}/${id}`, buf = await (await c.entries.get(path)!.blob()).arrayBuffer(), nid = map.get(id)!;
-      staged.push([s, nid]); await db.write([s], o => o(s).put(new Blob([buf], { type: c.manifest.files[path]?.type || 'image/jpeg' }), nid));
+      const val = await db.pack(new Blob([buf], { type: c.manifest.files[path]?.type || 'image/jpeg' }));
+      staged.push([s, nid]); await db.write([s], o => o(s).put(val, nid));
       progress?.(++i, jobs.length);
     }
     const kvNow: Record<string, unknown> = {}; for (const k of KV_KEYS) kvNow[k] = await db.get('kv', k);
@@ -118,10 +118,4 @@ function mergeKv(k: string, now: unknown, inc: unknown): unknown {
   return now; // Perfil y ajustes: se conservan los actuales.
 }
 
-/** Elimina solo fotos que ninguna ficha usa. */
-export async function cleanImages(db: DB): Promise<number> {
-  const used = new Set([...(await db.all<Garment>('garments')), ...(await db.all<Inspiration>('inspirations'))].map(x => x.imageId)); let n = 0;
-  for (const s of IMAGES) { const dead = (await db.keys(s)).filter(k => !used.has(k)); if (dead.length) { await db.write([s], o => dead.forEach(k => o(s).delete(k))); n += dead.length; } }
-  return n;
-}
-export type { OutfitRecord };
+export const cleanImages = (db: DB) => db.clean();

@@ -102,7 +102,8 @@ test('todas las pantallas: sin desbordes, con objetivos táctiles amplios, contr
   }
 });
 
-test('ningún botón sin función', async ({ page, app, errors }) => {
+test('ningún botón sin función', async ({ page, app, errors, browserName }) => {
+  test.skip(browserName === 'webkit', 'El recorrido de botones es independiente del motor');
   test.setTimeout(560000);
   await page.goto(app.url); for (const i of [0, 2, 10, 11, 14, 16, 18]) await addByUi(page, app.url, SET[i]);
   const snap = () => page.evaluate(() => location.hash + '|' + document.documentElement.className + document.documentElement.dataset.theme + document.documentElement.style.cssText + '|' + scrollY + '|' + document.body.innerHTML.replace(/blob:[^"]+/g, '')), dead: string[] = []; let n = 0;

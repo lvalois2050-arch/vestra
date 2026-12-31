@@ -18,6 +18,6 @@ export const dump = (page: Page) => page.evaluate(async () => {
   const db = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('vestra'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const all = (s: string) => new Promise<any[]>(ok => { const r = db.transaction(s).objectStore(s).getAll(); r.onsuccess = () => ok(r.result); }), out: Record<string, any> = {};
   for (const s of ['garments', 'outfits', 'sessions', 'collections', 'inspirations', 'kv']) out[s] = await all(s);
-  for (const s of ['originals', 'displays', 'thumbs']) out[s] = (await Promise.all((await all(s)).map(async (b: Blob) => { const h = await crypto.subtle.digest('SHA-256', await b.arrayBuffer()); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); }))).sort();
+  for (const s of ['originals', 'displays', 'thumbs']) out[s] = (await Promise.all((await all(s)).map(async (b: any) => { const h = await crypto.subtle.digest('SHA-256', b.buf ?? (await b.arrayBuffer())); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); }))).sort();
   db.close(); return out;
 });

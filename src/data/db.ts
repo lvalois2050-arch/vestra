@@ -22,14 +22,34 @@ export function explain(e: unknown): StorageError {
   return new StorageError(`No se pudo guardar (${(e as Error)?.message || n || 'error desconocido'}). Lo anterior sigue intacto.`);
 }
 
+interface Packed { type: string; buf: ArrayBuffer }
+const PROBE = '__prueba';
+
 export class DB {
   private constructor(readonly raw: IDBDatabase) {}
   static open(name = 'vestra', migrations = MIGRATIONS): Promise<DB> {
     return new Promise((ok, no) => {
       const r = indexedDB.open(name, migrations.length);
       r.onupgradeneeded = ev => { for (let v = ev.oldVersion; v < migrations.length; v++) migrations[v](r.result, r.transaction!); };
-      r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(new DB(r.result)); };
+      r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); const db = new DB(r.result); db.probe().then(() => ok(db)); };
       r.onerror = () => no(explain(r.error)); r.onblocked = () => no(new StorageError('VESTRA está abierta en otra ventana. Ciérrala para terminar de actualizar.'));
+    });
+  }
+  /** Algunos modos de Safari (por ejemplo, navegación privada) no admiten Blob en IndexedDB: ahí se guardan sus bytes. */
+  private bytes = false;
+  private async probe() {
+    if (!this.raw.objectStoreNames.contains('thumbs')) return;
+    try { await this.write(['thumbs'], o => { o('thumbs').put(new Blob(['x']), PROBE); }); await this.write(['thumbs'], o => { o('thumbs').delete(PROBE); }); } catch { this.bytes = true; }
+  }
+  async pack(b: Blob): Promise<Blob | Packed> { return this.bytes ? { type: b.type, buf: await b.arrayBuffer() } : b; }
+  async photo(s: StoreName, id: string): Promise<Blob | undefined> { const v = await this.get<Blob | Packed>(s, id); return v && !(v instanceof Blob) && 'buf' in v ? new Blob([v.buf], { type: v.type }) : (v as Blob | undefined); }
+  /** Borra solo fotos que ninguna ficha usa. Lee y borra en una transacción para no tocar una foto recién guardada. */
+  clean(): Promise<number> {
+    return new Promise((ok, no) => {
+      const tx = this.raw.transaction(['garments', 'inspirations', ...IMAGES], 'readwrite'), used = new Set<unknown>(); let n = 0, left = 2;
+      tx.oncomplete = () => ok(n); tx.onabort = () => no(explain(tx.error));
+      const sweep = () => IMAGES.forEach(s => { const o = tx.objectStore(s), k = o.getAllKeys(); k.onsuccess = () => k.result.forEach(x => { if (!used.has(x)) { o.delete(x); n++; } }); });
+      for (const s of ['garments', 'inspirations'] as const) { const r = tx.objectStore(s).getAll(); r.onsuccess = () => { (r.result as { imageId?: string }[]).forEach(x => used.add(x.imageId)); if (!--left) sweep(); }; }
     });
   }
   /** Ejecuta escrituras en una sola transacción: se aplican todas o ninguna. */

@@ -15,6 +15,8 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
       - run: npx playwright test
+      - if: failure()
+        run: for f in test-results/*/error-context.md; do echo "=== $f"; head -c 2500 "$f"; done
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   iphone:
@@ -25,7 +27,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci && npm run build
-      - run: sudo safaridriver --enable
       - run: node e2e/ios.mjs
       - if: always()
         uses: actions/upload-artifact@v4
