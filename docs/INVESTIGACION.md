@@ -87,3 +87,13 @@ El aislamiento de la ropa se suma por prenda (unidad *clo*, método de ASHRAE 55
 | T8 | ELLE Egypt. https://www.elle.eg/11-collections-defining-mens-fashion-in-summer-2027/ | ≈2026-06 | E |
 | T9 | No Manners. https://nomannersmagazine.com/the-trends-that-dominated-mens-fashion-week-spring-summer-2027/ | ≈2026-07 | E |
 | T10 | Style Cartel. https://stylecartel.com/from-florence-to-paris-the-5-menswear-trends-defining-spring-summer-2027/ | ≈2026-10 | E |
+
+## Calzado, pantalón y mezcla formal/casual (2026-12-31)
+Coinciden varias guías: igualar el nivel del calzado al del pantalón, evitar tenis deportivos con pantalón de vestir, mocasín y tenis de piel lisos como puente, y no separar demasiado los niveles al mezclar formal con casual.
+- Alamdiya, *What Shoes Go Well With Trousers*; John White, *Best Shoes to Wear with Chinos*; menwear.link, *Men's Shoe Guide*; Men's Business Casual, *Shoes and Trousers*.
+- Permanent Style, *High/low dressing*: jugar con las prendas exteriores antes que con el núcleo, y no alejar demasiado los extremos.
+- Discrepancia: para pantalón ancho, unas guías piden calzado con volumen y otras, esbelto. Se mantiene una penalización leve.
+- Nike, *What to Wear Running by Temperature* (2026): vestirse como si hiciera de 10 a 20 °F más. Se usa 7 °C para actividades físicas.
+
+## Tiendas (2026-12-31)
+Categorías de Hombre en H&M México leídas en su sitio antes de revisar sus condiciones; estas prohíben robots, así que no se volvió a recorrer. De Lefties solo se leyó el primer nivel del menú: Ropa, Ropa interior y pijamas, Zapatos, Bolsos y mochilas, Accesorios. Los tipos concretos se completaron con conocimiento general de moda masculina.

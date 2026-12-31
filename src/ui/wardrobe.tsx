@@ -3,6 +3,7 @@ import { allEvents, database, deleteGarment, duplicateGarment, recategorize, sav
 import { FRAME, drawFrame, openPhoto, renderPhoto, type Frame, type Work } from '../data/images';
 import { Btn, Chips, Dot, Empty, Field, Icon, IconBtn, Page, Photo, PickPhoto, Segs, Sheet, Swatches, Switch, act, ask, back, fail, go, opts, replace, toast, toTop } from './kit';
 import { startImport } from './review';
+import { StoreLinks } from './shop';
 import { GROUPS, LABELS, type GroupId } from '../core/taxonomy';
 import { autoName, newGarment } from '../core/garment';
 import { lch, nameColor, paletteHex } from '../core/color';
@@ -16,7 +17,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, 
 
 export function applyFilters(list: Garment[], f: Filters, uses: Map<string, number>): Garment[] {
   const tx = tax(), words = norm(f.q).split(/\s+/).filter(Boolean);
-  const out = list.filter(g => !g.review && g.archived === f.archived && (!f.fav || g.favorite) && (!f.group || tx.cat(g.category)?.group === f.group) && (!f.cats.length || f.cats.includes(g.category)) &&
+  const out = list.filter(g => !g.review && !g.wish && g.archived === f.archived && (!f.fav || g.favorite) && (!f.group || tx.cat(g.category)?.group === f.group) && (!f.cats.length || f.cats.includes(g.category)) &&
     (!f.colors.length || g.colors.some(c => f.colors.includes(c.name))) && (!f.seasons.length || !g.seasons.length || g.seasons.some(s => f.seasons.includes(s))) && (!f.formality.length || f.formality.includes(String(g.formality))) && (!f.status.length || f.status.includes(g.status)) &&
     (!words.length || (h => words.every(w => h.includes(w)))(norm([g.name, tx.label(g), g.notes, g.size, LABELS.materials[g.material], LABELS.patterns[g.pattern], ...g.tags, ...g.colors.map(c => c.name)].join(' ')))));
   const by: Record<Sort, (a: Garment, b: Garment) => number> = {
@@ -31,15 +32,15 @@ export function Wardrobe() {
   const up = (p: Partial<Filters>) => setF(x => ({ ...x, ...p }));
   const uses = useMemo(() => { const m = new Map<string, number>(); for (const o of s.outfits) for (const id of Object.values(o.items)) m.set(id, (m.get(id) ?? 0) + o.worn.length); return m; }, [s.outfits]);
   const list = applyFilters(s.garments, f, uses), n = f.cats.length + f.colors.length + f.seasons.length + f.formality.length + f.status.length + (f.fav ? 1 : 0) + (f.archived ? 1 : 0);
-  const pend = s.garments.filter(g => g.review).length, wash = s.garments.filter(g => g.status === 'lavanderia' && !g.archived), tx = tax(), cats = tx.cats.filter(c => s.garments.some(g => !g.review && g.category === c.id));
-  return <Page title="Armario" actions={<><IconBtn n={s.settings.view === 'lista' ? 'grid' : 'list'} label={s.settings.view === 'lista' ? 'Ver en cuadrícula' : 'Ver en lista'} onClick={act(() => saveSettings({ view: s.settings.view === 'lista' ? 'cuadricula' : 'lista' }))} /><IconBtn n="plus" label="Agregar prenda" onClick={() => go('registro')} /></>}>
+  const pend = s.garments.filter(g => g.review).length, mine = s.garments.filter(g => !g.wish), held = mine.filter(g => !g.review).length, wash = mine.filter(g => g.status === 'lavanderia' && !g.archived), tx = tax(), cats = tx.cats.filter(c => mine.some(g => !g.review && g.category === c.id));
+  return <Page title="Armario" actions={<><IconBtn n={s.settings.view === 'lista' ? 'grid' : 'list'} label={s.settings.view === 'lista' ? 'Ver en cuadrícula' : 'Ver en lista'} onClick={act(() => saveSettings({ view: s.settings.view === 'lista' ? 'cuadricula' : 'lista' }))} /><IconBtn n="cart" label="Ideas de compra" onClick={() => go('tienda')} /><IconBtn n="plus" label="Agregar prenda" onClick={() => go('registro')} /></>}>
     {(pend > 0 || s.importing) && <button type="button" class="note ok" style={{ width: '100%', textAlign: 'left', display: 'flex', gap: '10px', alignItems: 'center' }} onClick={() => go('revisar')}><Icon n="image" /><span class="grow">{s.importing ? `Clasificando ${s.importing.total} fotos` : `${pend} ${pend === 1 ? 'prenda' : 'prendas'} por revisar`}</span><Icon n="chev" s={18} /></button>}
-    {s.garments.length > pend && <>
+    {held > 0 && <>
       <div class="search"><input type="search" placeholder="Buscar por nombre, color, material" aria-label="Buscar prendas" value={f.q} onInput={e => up({ q: e.currentTarget.value })} /><IconBtn n="filter" label={`Filtros${n ? `, ${n} activos` : ''}`} on={n > 0} class="round flat" onClick={() => setOpen(true)} /></div>
       <div class="hs" role="group" aria-label="Grupo">{[{ id: null, name: 'Todo' }, ...GROUPS].map(x => <button type="button" key={x.id} class={`chip ${f.group === x.id ? 'on' : ''}`} aria-pressed={f.group === x.id} onClick={() => up({ group: x.id as GroupId | null })}>{x.name}</button>)}</div>
       {f.status.includes('lavanderia') && wash.length > 0 && <Btn class="wide mt" icon="check" onClick={act(async () => { await setStatusMany(wash.map(g => g.id), 'limpia'); up({ status: [] }); toast(`${wash.length} ${wash.length === 1 ? 'prenda limpia' : 'prendas limpias'}`); })}>Marcar todo como limpio</Btn>}
       <small class="mt num">{list.length} {list.length === 1 ? 'prenda' : 'prendas'}{f.archived ? ' archivadas' : ''}</small></>}
-    {!(s.garments.length - pend) ? !pend && !s.importing && <Empty title="Tu armario está vacío" action={<Btn kind="main" icon="plus" onClick={() => go('registro')}>Agregar prendas</Btn>}>Toma una foto o usa la imagen de la tienda donde la compraste.</Empty>
+    {!held ? !pend && !s.importing && <Empty title="Tu armario está vacío" action={<Btn kind="main" icon="plus" onClick={() => go('registro')}>Agregar prendas</Btn>}>Toma una foto o usa la imagen de la tienda donde la compraste.</Empty>
       : !list.length ? <Empty icon="search" title="Nada coincide" action={<Btn onClick={() => setF({ ...none(), sort: f.sort })}>Quitar filtros</Btn>}>Prueba con otra búsqueda o menos filtros.</Empty>
       : s.settings.view === 'lista' ? <div class="group mt">{list.map(g => <button type="button" class={`lrow ${g.status !== 'limpia' ? 'dim' : ''}`} key={g.id} onClick={() => go(`prenda/${g.id}`)}><Photo g={g} /><span class="grow"><b>{g.name}</b><small>{tx.label(g)}{g.status !== 'limpia' ? ` · ${LABELS.status[g.status]}` : ''}</small></span>{g.colors.slice(0, 3).map(c => <Dot key={c.name} c={c} />)}{g.favorite && <Icon n="heart" s={18} fill />}</button>)}</div>
       : <div class="grid">{list.map(g => <Tile key={g.id} g={g} onClick={() => go(`prenda/${g.id}`)} />)}</div>}
@@ -65,7 +66,8 @@ export function Detail({ id }: { id: string }) {
   return <Page title={g.name} sub={tx.label(g)} back="armario" actions={<><IconBtn n="heart" label="Favorita" on={g.favorite} fill={g.favorite} onClick={act(() => save({ favorite: !g.favorite }))} /><IconBtn n="edit" label="Editar" onClick={() => go(`registro/${g.id}`)} /></>}>
     <div class="mt"><Photo g={g} kind="displays" /></div>
     <div class="chips mt" role="group" aria-label="Fondo de la foto" style={{ justifyContent: 'center' }}>{g.cutout && BG.map(b => <button type="button" key={b} class={`round flat bg-${b} ${s.settings.photoBg === b ? 'on' : ''}`} style={s.settings.photoBg === b ? { outline: '2px solid var(--ac)', outlineOffset: '2px' } : {}} aria-pressed={s.settings.photoBg === b} aria-label={`Fondo ${b}`} onClick={act(() => saveSettings({ photoBg: b }))} />)}</div>
-    <Field label="Estado"><Segs label="Estado" options={[['limpia', 'Limpia'], ['lavanderia', 'Lavandería'], ['prestada', 'Prestada'], ['no-disponible', 'Fuera']]} value={g.status} onChange={v => act(() => save({ status: v as Status }))()} /></Field>
+    {g.wish && <><p class="note buyn"><Icon n="cart" s={20} /><span>Está en tu lista de compras. Aún no forma parte de tu armario.</span></p><Btn kind="main" class="wide mt" icon="check" onClick={act(async () => { const { wish: _, ...x } = g; await saveGarment(x as Garment); toast('Ya es parte de tu armario'); })}>Ya la compré</Btn><StoreLinks g={g} /></>}
+    {!g.wish && <Field label="Estado"><Segs label="Estado" options={[['limpia', 'Limpia'], ['lavanderia', 'Lavandería'], ['prestada', 'Prestada'], ['no-disponible', 'Fuera']]} value={g.status} onChange={v => act(() => save({ status: v as Status }))()} /></Field>}
     <dl class="group kv mt" style={{ marginBottom: 0 }}>
       <dt>Colores</dt><dd>{g.colors.length ? g.colors.map(c => <span key={c.name}><Dot c={c} /> {c.name} </span>) : 'Sin color'}</dd>
       {row('Formalidad', LABELS.formality[g.formality])}{row('Patrón', LABELS.patterns[g.pattern] + (g.pattern !== 'liso' ? `, escala ${LABELS.scales[g.patternScale].toLowerCase()}` : ''))}{row('Material', LABELS.materials[g.material])}{row('Corte y ajuste', `${LABELS.cuts[g.cut]}, ${LABELS.fits[g.fit].toLowerCase()}`)}{row('Talla', g.size)}

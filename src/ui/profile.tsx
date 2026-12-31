@@ -11,7 +11,7 @@ import { featureLabel } from '../core/tests';
 import { PALETTE } from '../core/color';
 import type { CriterionId, EventDef, Fit, PairRule, Rule, Selector, Slot, Trend } from '../core/types';
 
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 const days = (t: number) => Math.floor((Date.now() - t) / 864e5);
 export const backupText = (t: number | null) => (t === null ? 'Nunca has guardado un respaldo' : days(t) === 0 ? 'Último respaldo: hoy' : `Último respaldo: hace ${days(t)} ${days(t) === 1 ? 'día' : 'días'}`);
 

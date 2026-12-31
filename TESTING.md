@@ -39,3 +39,6 @@ Nueva prueba: importar 15 fotos (con una repetida y una dañada), recargar, corr
 
 ## 1.3.0
 Nueva prueba: arrastrar por la barra, cambio al soltar, toques seguidos, teclado, movimiento reducido y ausencia de copias sobrantes. Unidad 51 de 51; recorridos en Chrome 8 de 8. `scripts/movimiento.ts` guarda los cuadros de las animaciones para revisarlas. La fluidez en el iPhone real no se puede medir aquí.
+
+## 1.4.0
+Unidad 59 de 59 (`tests/quality.test.ts` es nueva); recorridos en Chrome 9 de 9. Comparación con 40 armarios al azar, 17 eventos y 3 climas, midiendo ambos motores con las tablas nuevas: outfits con calzado y pantalón poco compatibles, 21.3 % antes y 0 % ahora; con alguna pareja floja, 25.7 % y 0 %; búsquedas sin resultado, 267 y 279 de 2040. La vara de medir es el criterio del propio motor nuevo, no la opinión de una persona. `scripts/auditoria.ts` repite la auditoría.

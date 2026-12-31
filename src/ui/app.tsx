@@ -6,18 +6,19 @@ import { Editor, Generator, History, LookView, Results, palette, Saved, openReco
 import { CollectionPage, Library } from './inspiration';
 import { BackupPage, CategoriesPage, EventsPage, Learned, Pairs, ProfileHub, RulesPage, SettingsPage, StyleProfile, TrendsPage, backupText } from './profile';
 import { NavBar, TABS } from './nav';
+import { Idea, Shop } from './shop';
 import { Review } from './review';
 import { LABELS } from '../core/taxonomy';
 import { isoDate } from '../core/garment';
 
 function Home() {
-  const s = useStore(), tx = tax(), act = s.garments.filter(g => !g.archived && !g.review), wait = s.garments.filter(g => g.review).length, clean = act.filter(g => g.status === 'limpia'), has = (x: string) => act.some(g => tx.slots(g).includes(x as never));
+  const s = useStore(), tx = tax(), act = s.garments.filter(g => !g.wish && !g.archived && !g.review), wait = s.garments.filter(g => g.review).length, clean = act.filter(g => g.status === 'limpia'), has = (x: string) => act.some(g => tx.slots(g).includes(x as never));
   const today = isoDate(new Date()), worn = s.outfits.find(o => o.worn.some(w => isoDate(new Date(w)) === today)), need = [['top', 'Una prenda superior'], ['bottom', 'Una prenda inferior'], ['shoes', 'Un par de calzado']] as const, ok = need.every(([k]) => has(k)), wash = act.filter(g => g.status === 'lavanderia').length;
   const changed = Math.max(0, ...s.garments.map(g => g.updatedAt), ...s.outfits.map(o => o.updatedAt)), lb = s.settings.lastBackup, remind = act.length >= 5 && (lb === null || (Date.now() - lb > 14 * 864e5 && changed > lb));
   const saved = s.outfits.filter(o => o.saved).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 8);
   // Sugerencia inmediata con el último evento y clima elegidos; no se guarda en el historial hasta abrirla.
   const ctx = useMemo(() => { const d = new Date(); return { ...s.context, date: today, time: d.toTimeString().slice(0, 5) }; }, [s.context, today]);
-  const best = useMemo(() => (ok && !worn ? runEngine(ctx, { count: 1 }).suggestions[0] ?? null : null), [ok, !!worn, ctx, s.garments, s.outfits, s.profile, s.settings, s.overrides]);
+  const best = useMemo(() => (ok && !worn ? runEngine(ctx, { count: 1, shop: [] }).suggestions[0] ?? null : null), [ok, !!worn, ctx, s.garments, s.outfits, s.profile, s.settings, s.overrides]);
   const items = worn?.items ?? best?.items, tones = items ? palette(items) : [], h = new Date().getHours(); useHaze(tones);
   const openBest = () => { if (worn) openRecord(worn); else if (best) { set({ context: ctx, editing: recordFrom(best, ctx) }); go('editor'); } }, build = () => { set({ context: ctx }); go('outfit'); };
   const stats: [string, number, string, string][] = [['armario', clean.length, clean.length === 1 ? 'limpia' : 'limpias', 'hanger'], wait || s.importing ? ['revisar', wait, 'por revisar', 'image'] : ['lavanderia', wash, 'por lavar', 'wash'], ['favoritos', s.outfits.filter(o => o.saved).length, 'guardados', 'heart']];
@@ -33,11 +34,11 @@ function Home() {
   </Page>;
 }
 function Laundry() {
-  const s = useStore(), l = s.garments.filter(g => g.status === 'lavanderia' && !g.archived);
+  const s = useStore(), l = s.garments.filter(g => !g.wish && g.status === 'lavanderia' && !g.archived);
   return <Page title="Lavandería" back="inicio" foot={l.length > 0 && <Btn kind="main" icon="check" onClick={run(async () => { const ids = l.map(g => g.id); await setStatusMany(ids, 'limpia'); toast('Todo limpio', { label: 'Deshacer', run: run(() => setStatusMany(ids, 'lavanderia')) }); })}>Marcar todo como limpio</Btn>}>{!l.length ? <Empty icon="wash" title="Todo está limpio" /> : <div class="group mt">{l.map(g => <button type="button" class="lrow" key={g.id} onClick={run(() => setStatusMany([g.id], 'limpia'))}><Photo g={g} /><span class="grow"><b>{g.name}</b><small>Toca si ya está limpia</small></span><Icon n="check" /></button>)}</div>}</Page>;
 }
 
-const OWNER: Record<string, string> = { prenda: 'armario', registro: 'armario', revisar: 'armario', resultados: 'outfit', editor: 'outfit', coleccion: 'inspiracion', lavanderia: 'inicio' };
+const OWNER: Record<string, string> = { prenda: 'armario', registro: 'armario', revisar: 'armario', resultados: 'outfit', editor: 'outfit', coleccion: 'inspiracion', lavanderia: 'inicio', tienda: 'armario', compra: 'armario' };
 const parse = () => { const [r = 'inicio', id] = location.hash.replace(/^#\/?/, '').split('/'); return { r: r || 'inicio', id: id ? decodeURIComponent(id) : undefined }; };
 const scroll = new Map<string, number>();
 const isRoot = (r: string) => TABS.some(t => t[0] === r), order = (r: string) => TABS.findIndex(t => t[0] === r);
@@ -61,7 +62,7 @@ export function App() {
   useLayoutEffect(() => {
     let last = location.hash, y = 0, shown = { r, id }; const track = (e: Event) => { const t = e.target as HTMLElement; if (location.hash === last && t.classList?.contains('scroll')) y = t.scrollTop; }; addEventListener('scroll', track, { passive: true, capture: true });
     const f = () => { const from = shown.r, to1 = parse().r, m = takeMove(), kind = m && (isRoot(from) && isRoot(to1) ? (order(to1) >= order(from) ? 'next' : 'prev') : m === 'swap' ? 'next' : m);
-      scroll.set(last, y); last = location.hash; document.querySelectorAll('dialog[open]').forEach(d => (d as HTMLDialogElement).close()); document.documentElement.classList.remove('modal'); ghost(kind); shown = parse(); setMove(still() ? '' : kind); setR(shown); const to = ['#/armario', '#/resultados', '#/inspiracion', '#/historial', '#/favoritos'].includes(last) ? scroll.get(last) ?? 0 : 0; y = to; requestAnimationFrame(() => requestAnimationFrame(() => scroller()?.scrollTo(0, to))); };
+      scroll.set(last, y); last = location.hash; document.querySelectorAll('dialog[open]').forEach(d => (d as HTMLDialogElement).close()); document.documentElement.classList.remove('modal'); ghost(kind); shown = parse(); setMove(still() ? '' : kind); setR(shown); const to = ['#/armario', '#/resultados', '#/inspiracion', '#/historial', '#/favoritos', '#/tienda'].includes(last) ? scroll.get(last) ?? 0 : 0; y = to; requestAnimationFrame(() => requestAnimationFrame(() => scroller()?.scrollTo(0, to))); };
     addEventListener('hashchange', f); if (parse().r !== r || parse().id !== id) f(); const u = (e: Event) => setUpd(() => (e as CustomEvent).detail); addEventListener('vestra-update', u); return () => { removeEventListener('hashchange', f); removeEventListener('vestra-update', u); removeEventListener('scroll', track, { capture: true }); };
   }, []);
   const x = s.settings;
@@ -75,7 +76,7 @@ export function App() {
     case 'inicio': return <Home />; case 'armario': return <Wardrobe />; case 'prenda': return <Detail key={id} id={id ?? ''} />; case 'registro': return <Register key={id ?? 'nueva'} id={id} />;
     case 'outfit': return <Generator />; case 'resultados': return <Results />; case 'editor': return <Editor id={id} />; case 'favoritos': return <Saved />; case 'historial': return <History />;
     case 'inspiracion': return <Library />; case 'coleccion': return <CollectionPage key={id} id={id ?? ''} />; case 'perfil': return <ProfileHub />; case 'estilo': return <StyleProfile />; case 'aprendido': return <Learned />; case 'parejas': return <Pairs />;
-    case 'ajustes': return <SettingsPage />; case 'reglas': return <RulesPage />; case 'tendencias': return <TrendsPage />; case 'eventos': return <EventsPage />; case 'categorias': return <CategoriesPage />; case 'respaldo': return <BackupPage />; case 'lavanderia': return <Laundry />; case 'revisar': return <Review />;
+    case 'ajustes': return <SettingsPage />; case 'reglas': return <RulesPage />; case 'tendencias': return <TrendsPage />; case 'eventos': return <EventsPage />; case 'categorias': return <CategoriesPage />; case 'respaldo': return <BackupPage />; case 'lavanderia': return <Laundry />; case 'revisar': return <Review />; case 'tienda': return <Shop />; case 'compra': return <Idea key={id} id={id ?? ''} />;
     default: return <Page title="Pantalla no encontrada" back="inicio"><Empty title="Esta dirección no existe" /></Page>; } })();
   const tab = isRoot(r) ? r : OWNER[r] ?? 'perfil';
   return <><main key={r + (id ?? '')} class={move && `in-${move}`}>{page}</main>

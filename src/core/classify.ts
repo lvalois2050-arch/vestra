@@ -135,12 +135,12 @@ function toCategory(k: Kind, s: Shape, colors: GColor[], pattern: string, line: 
   const main = colors[0], q = main ? lch(main.hex) : { L: 0.5, C: 0, h: 0 }, blue = q.h > 225 && q.h < 285 && q.C > 0.028, earth = q.h > 35 && q.h < 125 && q.C > 0.025;
   switch (k) {
     case 'pantalon': {
-      const o = ['jeans', 'chinos', 'pantalones-formales', 'pantalones-casuales', 'joggers', 'pantalones-deportivos'];
+      const o = ['jeans', 'chinos', 'pantalones-formales', 'pantalones-casuales', 'joggers', 'deportiva-inferior'];
       if (blue) return { c: 'jeans', sub: q.L < 0.42 ? 'jeans-oscuros' : q.L < 0.66 ? 'jeans-azules' : 'jeans-claros', cap: 'media', options: o };
       if (earth) return { c: 'chinos', sub: '', cap: 'media', options: o };
       return { c: q.L < 0.3 ? 'pantalones-casuales' : 'pantalones-formales', sub: '', cap: 'baja', options: o };
     }
-    case 'corto': return { c: s.aspect > 1 ? 'bermudas' : 'shorts', sub: '', cap: 'media', options: ['shorts', 'bermudas', 'pantalones-deportivos', 'trajes-bano'] };
+    case 'corto': return { c: s.aspect > 1 ? 'bermudas' : 'shorts', sub: '', cap: 'media', options: ['shorts', 'bermudas', 'deportiva-inferior', 'trajes-bano'] };
     case 'calzado-bajo': return { c: ['Café', 'Chocolate', 'Camel'].includes(main?.name) ? 'zapatos-formales' : 'tenis', sub: '', cap: 'media', options: ['tenis', 'zapatos-formales', 'mocasines', 'calzado-deportivo', 'sandalias'] };
     case 'calzado-alto': return { c: 'botines', sub: '', cap: 'media', options: ['botines', 'botas', 'tenis'] };
     case 'bolsa': return { c: 'bolsas', sub: '', cap: 'media', options: ['bolsas', 'mochilas', 'carteras'] };

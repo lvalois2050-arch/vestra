@@ -1,7 +1,8 @@
 /** Pruebas que usan las reglas. Cada una devuelve 0 (no se cumple) a 1 (se cumple por completo). */
 import { contrast, hueDiff, isNeutral, lch, relation, temperature, type Relation } from './color';
 import type { Context, EventDef, Garment, GColor, PairRule, Profile, Selector, Slot, Test } from './types';
-import { CORE, LABELS, type Taxonomy } from './taxonomy';
+import { pairs, register, type Pair } from './affinity';
+import { CORE, LABELS, canon, type Taxonomy } from './taxonomy';
 
 export interface History { wornOutfit: Map<string, number>; wornItem: Map<string, number>; shown: Map<string, number>; disliked: Set<string> }
 export interface InspWeight { weight: number; from: string }
@@ -24,10 +25,10 @@ export const signature = (l: Look | Partial<Record<Slot, string>>) => CORE.map(s
 export function isKind(g: Garment, k: string): boolean {
   if (k.startsWith('mat:')) return g.material === k.slice(4);
   if (k.startsWith('pat:')) return g.pattern === k.slice(4);
-  return g.category === k || g.subcategory === k;
+  k = canon(k); return g.category === k || g.subcategory === k;
 }
 export const matches = (g: Garment, s: Selector) =>
-  s.type === 'prenda' ? g.id === s.value : s.type === 'categoria' ? g.category === s.value || g.subcategory === s.value :
+  s.type === 'prenda' ? g.id === s.value : s.type === 'categoria' ? isKind(g, s.value) :
   s.type === 'color' ? g.colors[0]?.name === s.value : s.type === 'patron' ? g.pattern === s.value : g.material === s.value;
 
 /** Un outfit con sus cálculos derivados, hechos una sola vez y solo si se piden. */
@@ -66,6 +67,11 @@ export class Env {
     });
   }
   get upper() { return this.look.outer ?? this.look.mid ?? this.look.top; }
+  get pairs() { return this.once('pairs', () => pairs(this.look, this.suit).sort((a, b) => a.v - b.v)); }
+  get weakest(): Pair | null { return this.pairs[0] ?? null; }
+  get harmony() { return this.once('har', () => { const p = this.pairs; return p.length ? p.reduce((s, x) => s + x.v * (x.shoe ? 2 : 1), 0) / p.reduce((s, x) => s + (x.shoe ? 2 : 1), 0) : 1; }); }
+  /** Distancia entre la pieza visible más formal y la más relajada. */
+  get contrastLevel() { return this.once('cl', () => { const r = [this.upper, this.look.bottom, this.look.shoes].filter((x): x is Garment => !!x).map(register); return r.length > 1 ? Math.max(...r) - Math.min(...r) : 0; }); }
   get spread() { return this.once('spr', () => { const f = this.core.map(g => g.formality); return f.length ? Math.max(...f) - Math.min(...f) : 0; }); }
   get meanFormality() { return this.once('mf', () => this.core.reduce((s, g) => s + g.formality, 0) / (this.core.length || 1)); }
   get layerCount() { return (this.look.top ? 1 : 0) + (this.look.mid ? 1 : 0) + (this.look.outer ? 1 : 0) + (this.suit ? 1 : 0); }
@@ -115,7 +121,10 @@ export function missingTag(tag: string, l: Look, tx: Taxonomy, partial = false):
     case 'sport': return need(l.top, g => g.styles.includes('deportivo') || g.category === 'playeras') || need(l.bottom, g => g.styles.includes('deportivo') || g.category === 'shorts') || need(l.shoes, g => g.category === 'calzado-deportivo' || g.styles.includes('deportivo'));
     case 'swim': return need(l.bottom, g => ['trajes-bano', 'shorts', 'bermudas'].includes(g.category));
   }
-  return false;
+  // "espacio:tipo|tipo"; "any:" acepta cualquier prenda de ropa.
+  const [slot, kinds] = tag.split(':'), ok = (g: Garment) => !!kinds && kinds.split('|').some(k => isKind(g, k.replace('=', ':')));
+  if (slot === 'any') return !partial && !(['top', 'mid', 'outer', 'bottom'] as Slot[]).some(x => l[x] && ok(l[x]!));
+  return !!kinds && need(l[slot as Slot], ok);
 }
 
 const CLASSIC: [string[], string[]][] = [
@@ -133,6 +142,13 @@ export const TESTS: Record<string, Fn> = {
     return 0;
   },
   spread: (e, a) => between(e.spread, a),
+  pairBelow: (e, a) => { const p = e.weakest; if (!p || p.v >= num(a.max, 0.4)) return 0; e.note.par = `${p.a.name || 'una pieza'} con ${p.b.name || 'otra'}`; return Math.min(1, 0.35 + (num(a.max, 0.4) - p.v) * 2.6); },
+  mismatch: e => (e.pairs.some(p => p.v < (p.shoe ? 0.5 : 0.4)) ? 1 : 0),
+  harmony: (e, a) => (e.pairs.length ? Math.max(0, Math.min(1, (e.harmony - num(a.min, 0.7)) / (1 - num(a.min, 0.7)))) : 0),
+  shoeFit: (e, a) => { const p = e.pairs.find(x => x.shoe); return p ? between(p.v, a) : 0; },
+  highLow: (e, a) => between(e.contrastLevel, a),
+  eventColor: (e, a) => { const l = e.w.event.colors; if (!l?.length || !e.cloth.length) return 0; const f = frac(e.cloth, g => l.includes(g.colors[0]?.name)); return (e.note.evento = e.w.event.name.toLowerCase(), a.miss) ? (e.w.event.colorAll && f < 0.99 ? 1 - f : 0) : e.w.event.colorAll ? f : Math.min(1, f * 2); },
+  slotColor: (e, a) => { const g = e.look[a.slot as Slot]; return g && (a.in as string[]).includes(g.colors[0]?.name) ? 1 : 0; },
   idealGap: (e, a) => between(Math.abs(e.meanFormality - e.w.range.ideal), a),
   gap: (e, a) => { const x = e.look[a.a as Slot], y = e.look[a.b as Slot]; return x && y ? between(Math.abs(x.formality - y.formality), a) : 0; },
   contextFormality: (e, a) => between(e.w.range.ideal, a),

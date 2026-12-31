@@ -2,7 +2,7 @@
 
 Actualizado: 2026-12-31.
 
-**Versión:** 1.3.0 (cristal y animaciones). Todas las funciones solicitadas están implementadas; no hay funciones simuladas.
+**Versión:** 1.4.0 (algoritmo por parejas, ocasiones, tipos e ideas de compra). Todas las funciones solicitadas están implementadas; no hay funciones simuladas.
 
 **Publicada:** https://lvalois2050-arch.github.io/vestra/ (flujo "Probar y publicar" correcto: Chrome, WebKit y Safari en simulador de iPhone).
 

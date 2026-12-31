@@ -5,7 +5,7 @@ import { Btn, Chips, Dot, Empty, Field, Icon, IconBtn, Page, Photo, PickPhoto, S
 import { GROUPS, LABELS, type GroupId } from '../core/taxonomy';
 import type { Garment } from '../core/types';
 
-export const startImport = (files: File[]) => { importMany(files).catch(fail); go('revisar'); };
+export const startImport = (files: File[], wish?: string) => { importMany(files, wish).catch(fail); go('revisar'); };
 const SURE = { alta: 0, media: 1, baja: 2 };
 
 export function Review() {
@@ -14,7 +14,7 @@ export function Review() {
   const picked = list.filter(g => sel.includes(g.id)), ready = list.filter(g => g.category), cats = [...new Set(list.map(g => g.category))].map(c => ({ c, l: list.filter(g => g.category === c) }));
   // Primero lo que necesita tu decisión; después, de menor a mayor confianza.
   const worst = (l: Garment[]) => Math.max(...l.map(g => SURE[g.review!.confidence])); cats.sort((a, b) => Number(!!a.c) - Number(!!b.c) || worst(b.l) - worst(a.l) || b.l.length - a.l.length || a.c.localeCompare(b.c));
-  const confirm = (l: Garment[]) => act(async () => { const before = l; await saveMany(l.map(({ review: _, ...g }) => g as Garment)); setSel(x => x.filter(i => !l.some(g => g.id === i))); toast(`${l.length} ${l.length === 1 ? 'prenda agregada' : 'prendas agregadas'} a tu armario`, { label: 'Deshacer', run: act(() => saveMany(before)) }); });
+  const confirm = (l: Garment[]) => act(async () => { const before = l; await saveMany(l.map(({ review: _, ...g }) => g as Garment)); setSel(x => x.filter(i => !l.some(g => g.id === i))); toast(`${l.length} ${l.length === 1 ? 'prenda agregada' : 'prendas agregadas'} a ${l.every(g => g.wish) ? 'tu lista de compras' : 'tu armario'}`, { label: 'Deshacer', run: act(() => saveMany(before)) }); });
   const flip = (id: string) => setSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
   const foot = sel.length ? <><Btn onClick={() => setMove(picked)}>Categoría</Btn><Btn kind="main" disabled={picked.some(g => !g.category)} onClick={confirm(picked)}>Confirmar {sel.length}</Btn></> : ready.length > 0 && !job && <Btn kind="main" icon="check" onClick={confirm(ready)}>Confirmar {ready.length === list.length ? 'todas' : `las ${ready.length} clasificadas`}</Btn>;
   return <Page title="Por revisar" sub={list.length ? 'Toca las que estén mal y elige su categoría. Confirma el resto.' : undefined} back="armario" foot={foot || undefined}

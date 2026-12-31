@@ -1,6 +1,6 @@
 export type Slot =
   | 'top' | 'mid' | 'outer' | 'bottom' | 'shoes' | 'socks'
-  | 'belt' | 'watch' | 'jewelry' | 'eyewear' | 'hat' | 'scarf' | 'tie' | 'pocket' | 'bag';
+  | 'belt' | 'watch' | 'jewelry' | 'eyewear' | 'hat' | 'scarf' | 'gloves' | 'tie' | 'pocket' | 'bag';
 
 export type Layer = 'base' | 'mid' | 'outer';
 export type Status = 'limpia' | 'lavanderia' | 'prestada' | 'no-disponible';
@@ -37,6 +37,8 @@ export interface Garment {
   imageId: string | null;
   /** Presente mientras una prenda importada espera tu confirmación; no participa en outfits. */
   review?: { confidence: 'alta' | 'media' | 'baja'; options: string[]; why: string };
+  /** Presente si aún no la tienes: idea de compra o foto que guardaste de una tienda. */
+  wish?: { store: string };
   photoHash?: string;        // evita importar dos veces la misma foto
   cutout?: boolean;          // la foto optimizada tiene fondo transparente
   createdAt: number;
@@ -54,6 +56,7 @@ export interface Context {
   eventId: string;
   formality: number | null;  // null = la del evento
   weather: Weather;
+  shop?: boolean;            // completar con ideas de compra (sí, salvo que se apague)
   wish: { styles: string[]; colors: string[]; favoritesFirst: boolean };
 }
 
@@ -61,13 +64,17 @@ export interface EventDef {
   id: string; name: string; min: number; max: number; ideal: number;
   styles: string[];
   forbid: string[];          // subcategorías, categorías, "mat:x" o "pat:x"
-  requireTags?: ('tailored' | 'dress-shirt' | 'dress-shoes' | 'tuxedo' | 'white-shirt' | 'sport' | 'swim')[];
+  requireTags?: string[];    // piezas exigidas: nombres de `missingTag` o "espacio:tipo|tipo"
+  group?: string;
+  colors?: string[];         // colores propios de la fecha o el estilo
+  colorAll?: boolean;        // el conjunto entero debe usarlos
+  active?: boolean;          // actividad física: el cuerpo genera calor
   accessories: { want: Slot[]; avoid: Slot[] };
   custom?: boolean; hidden?: boolean;
 }
 
 export type CriterionId =
-  | 'color' | 'style' | 'formality' | 'proportion' | 'material' | 'pattern'
+  | 'color' | 'style' | 'harmony' | 'formality' | 'proportion' | 'material' | 'pattern'
   | 'layers' | 'climate' | 'event' | 'preferences' | 'history' | 'inspiration' | 'trends';
 
 export type RuleKind = 'obligatoria' | 'exclusion' | 'positiva' | 'penalizacion' | 'tendencia';
@@ -130,4 +137,5 @@ export interface Settings {
   photoBg: 'blanco' | 'gris' | 'arena' | 'oscuro'; trends: boolean; view: 'cuadricula' | 'lista'; lastBackup: number | null;
   learning: boolean; learningIgnored: string[]; learningSince: number; onboarded: boolean;
   weights: Partial<Record<CriterionId, number>>;
+  shopHidden: string[]; shopWanted: string[];
 }

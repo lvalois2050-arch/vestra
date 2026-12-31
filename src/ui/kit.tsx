@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ComponentChildren, CSSProperties } from 'preact';
+import { Draw, canDraw } from './draw';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useImage } from '../data/images';
 import { state } from '../data/store';
@@ -8,6 +9,7 @@ import { explain } from '../data/db';
 
 const P: Record<string, string> = {
   sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400', cloud: 'M7 18a4 4 0 0 1 .5-8 5 5 0 0 1 9.500 1.500 3.300 3.300 0 0 1 0 6.500z', snow: 'M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500', minus: 'M5 12h14',
+  cart: 'M6 8h12l1 12H5zM9 8V6.500a3 3 0 0 1 6 0V8',
   home: 'M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z', hanger: 'M12 9.5V8.2c0-.6.4-1 .9-1.4a2.1 2.1 0 1 0-3-1.9M12 9.5l8.6 6.2c1 .8.5 2.3-.8 2.3H4.2c-1.3 0-1.8-1.5-.8-2.3z',
   spark: 'M12 4v16M4 12h16M7 7l10 10M17 7 7 17', image: 'M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M15.5 9.5h.01', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.6 3.8-5.5 7.500-5.500s6.700 1.900 7.500 5.500',
   plus: 'M12 5v14M5 12h14', back: 'M15 5l-7 7 7 7', chev: 'M9 5l7 7-7 7', close: 'M6 6l12 12M18 6 6 18', search: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500 20 20', filter: 'M4 7h16M7 12h10M10 17h4', grid: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z', list: 'M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01',
@@ -112,7 +114,7 @@ export const Sheet = ({ title, onClose, children, foot }: { title: string; onClo
 // ── Fotografías ───────────────────────────────────────────────
 export function Photo({ g, kind = 'thumbs', plain }: { g: Garment; kind?: 'thumbs' | 'displays'; plain?: boolean }) {
   const u = useImage(g.imageId, kind);
-  return <div class={`photo ${plain ? 'plain' : `bg-${state.settings.photoBg}`} ${g.cutout ? 'cut' : ''}`}>{g.imageId ? u ? <img src={u} alt={g.name} draggable={false} /> : <i class="ph" /> : <span class="nophoto" style={{ '--c': g.colors[0]?.hex ?? '#c4c6c8' } as CSSProperties}><Icon n="hanger" s={34} /><small>{g.name}</small></span>}</div>;
+  return <div class={`photo ${plain ? 'plain' : `bg-${state.settings.photoBg}`} ${g.cutout ? 'cut' : ''}`}>{g.imageId ? u ? <img src={u} alt={g.name} draggable={false} /> : <i class="ph" /> : canDraw(g) ? <Draw g={g} /> : <span class="nophoto" style={{ '--c': g.colors[0]?.hex ?? '#c4c6c8' } as CSSProperties}><Icon n="hanger" s={34} /><small>{g.name}</small></span>}</div>;
 }
 export const ImageView = ({ id, kind = 'thumbs', alt }: { id: string; kind?: 'thumbs' | 'displays'; alt: string }) => { const u = useImage(id, kind); return u ? <img src={u} alt={alt} draggable={false} /> : <i class="ph" />; };
 export const PickPhoto = ({ onFile, children, camera, kind = 'soft', icon, multiple }: { onFile: (f: File[]) => void; children: ComponentChildren; camera?: boolean; kind?: string; icon: string; multiple?: boolean }) => <label class={`btn ${kind}`}><Icon n={icon} s={20} /><span>{children}</span><input type="file" accept="image/*" multiple={multiple} {...(camera ? { capture: 'environment' as const } : {})} onChange={e => { const l = [...(e.currentTarget.files ?? [])]; e.currentTarget.value = ''; if (l.length) onFile(l); }} /></label>;

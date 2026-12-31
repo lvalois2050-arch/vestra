@@ -24,6 +24,6 @@ export const cfg = (o: Partial<Config> = {}): Config => ({ rules: RULES, overrid
 export const ctx = (o: Partial<Omit<Context, 'weather'>> & { weather?: Partial<Context['weather']> } = {}): Context => { const c = defaultContext(new Date('2026-10-15T13:00:00')); return { ...c, ...o, weather: { ...c.weather, ...o.weather } }; };
 export function world(c: Context, o: Partial<World> = {}): World {
   const event = o.event ?? EVENTS.find(e => e.id === c.eventId)!;
-  return { tx, ctx: c, event, range: formalityRange(event, c.formality), target: warmthTarget(c), profile: emptyProfile(), pairs: [], history: buildHistory([], [], c.date, 0), insp: inspirationPrefs([], []), learned: { features: new Map(), rules: new Map() }, ...o };
+  return { tx, ctx: c, event, range: formalityRange(event, c.formality), target: warmthTarget(c, event), profile: emptyProfile(), pairs: [], history: buildHistory([], [], c.date, 0), insp: inspirationPrefs([], []), learned: { features: new Map(), rules: new Map() }, ...o };
 }
 export const engine = (c: Context, o: Partial<World> = {}, k: Partial<Config> = {}) => new Engine(world(c, o), cfg(k));

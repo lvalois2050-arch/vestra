@@ -7,6 +7,8 @@ import { EVENTS } from '../core/events';
 import { RULES } from '../core/rules';
 import { Taxonomy, emptyTaxonomy, type TaxonomyEdits } from '../core/taxonomy';
 import { Engine, buildHistory, formalityRange, generate, warmthTarget, type Request, type Result } from '../core/engine';
+import { ideas, isIdea } from '../core/shop';
+import { openPhoto, renderPhoto } from './images';
 import { computeLearning, inspirationPrefs, learnedMap, type LearnedItem } from '../core/learning';
 import { type Look, type World } from '../core/tests';
 import type { Collection, Context, EventDef, Garment, Inspiration, ItemMap, OutfitRecord, PairRule, Profile, Rule, RuleOverride, Session, Settings, Slot, Suggestion, TrendPack } from '../core/types';
@@ -110,18 +112,40 @@ export const learning = (): LearnedItem[] => computeLearning(state.outfits, stat
 export function makeEngine(ctx: Context): Engine {
   const event = eventById(ctx.eventId), rules = allRules();
   const world: World = {
-    tx: tax(), ctx, event, range: formalityRange(event, ctx.formality), target: warmthTarget(ctx), profile: state.profile, pairs: state.pairs,
+    tx: tax(), ctx, event, range: formalityRange(event, ctx.formality), target: warmthTarget(ctx, event), profile: state.profile, pairs: state.pairs,
     history: buildHistory(state.outfits, state.sessions, ctx.date, Date.now()), insp: inspirationPrefs(state.collections, state.inspirations), learned: learnedMap(learning(), rules, state.settings.learning),
   };
   return new Engine(world, { rules, overrides: state.overrides, weights: state.settings.weights, trends: state.settings.trends });
 }
-export const run = (ctx: Context, req: Omit<Request, 'garments'> = {}): Result => generate(makeEngine(ctx), { garments: state.garments, ...req });
-export const lookOf = (items: ItemMap): Look => { const l: Look = {}; for (const [s, id] of Object.entries(items)) { const g = state.garments.find(x => x.id === id); if (g) l[s as Slot] = g; } return l; };
+/** Prendas que sí tienes: excluye las de tu lista de compras. */
+export const owned = () => state.garments.filter(g => !g.wish);
+export const ideaById = (id: string): Garment | undefined => (isIdea(id) ? ideas(tax()).by.get(id) : undefined);
+export const findGarment = (id: string): Garment | undefined => state.garments.find(x => x.id === id) ?? ideaById(id);
+/** Lo que se puede comprar: tu lista y las ideas que no descartaste ni repiten algo que ya tienes. */
+export function shopList(): Garment[] {
+  const have = new Set(owned().map(g => `${g.subcategory}|${g.colors[0]?.name}`)), hid = new Set(state.settings.shopHidden), tx = tax();
+  return [...state.garments.filter(g => g.wish && !g.review && !g.archived), ...ideas(tx).list.filter(g => !hid.has(g.id) && !have.has(`${g.subcategory}|${g.colors[0].name}`) && !tx.cat(g.category)?.hidden && !tx.sub(g.category, g.subcategory)?.hidden)];
+}
+export function run(ctx: Context, req: Omit<Request, 'garments'> = {}): Result {
+  const need = [...Object.values(req.current ?? {}), ...Object.values(req.locked ?? {})].map(findGarment).filter((g): g is Garment => !!g?.wish);
+  // Al editar un outfit que ya lleva compras, o con la opción activa, también se ofrecen ideas.
+  const base = req.shop ?? (ctx.shop === false && !need.length ? [] : shopList()), shop = [...base, ...need.filter(g => !base.some(b => b.id === g.id))];
+  return generate(makeEngine(ctx), { garments: owned(), maxShop: req.current ? 5 : undefined, ...req, shop });
+}
+export async function addWish(idea: Garment, file: Blob): Promise<Garment> {
+  const w = await openPhoto(file, true), im = await renderPhoto(w, { scale: 1, x: 0, y: 0, rot: 0 }, w.cutClean), g: Garment = { ...idea, id: uid(), wish: { store: '' }, colors: w.colors.length ? w.colors : idea.colors, imageId: im.id, cutout: w.cutClean, createdAt: Date.now() };
+  g.name = autoName(tax(), g); await saveGarment(g, im); return g;
+}
+export const lookOf = (items: ItemMap): Look => { const l: Look = {}; for (const [s, id] of Object.entries(items)) { const g = findGarment(id); if (g) l[s as Slot] = g; } return l; };
 /** Puntúa un outfit ya elegido, sin contar su propio historial. */
 export function rescore(ctx: Context, items: ItemMap): Suggestion { const en = makeEngine(ctx); en.w.history = { wornItem: new Map(), wornOutfit: new Map(), shown: new Map(), disliked: new Set() }; return en.suggestion(lookOf(items)); }
 
 export async function generateSession(ctx: Context, avoid?: Set<string>): Promise<Result> {
-  const result = run(ctx, { avoid }); set({ context: ctx, result });
+  const mix = ctx.shop !== false, own = run(ctx, { avoid, shop: [], count: mix ? 4 : 6 }), ready = own.suggestions.length > 0;
+  // Sin ropa suficiente se permiten más piezas de compra para llegar a un outfit completo.
+  let extra = mix ? run(ctx, { avoid, needShop: true, count: ready ? 4 : 6 }) : null; if (extra && !extra.suggestions.length) extra = run(ctx, { avoid, needShop: true, maxShop: 5, count: ready ? 4 : 6 });
+  const result: Result = extra?.suggestions.length ? { ...own, suggestions: [...own.suggestions, ...extra.suggestions], limited: ready ? own.limited : `Con tu ropa todavía no sale un outfit completo${own.limited ? `: ${own.limited.replace(/^No hay un outfit completo para [^:]*: /, '').replace(/\.$/, '')}` : ''}. Estas opciones lo completan con compras.`, conflict: null } : own;
+  set({ context: ctx, result });
   if (result.suggestions.length) {
     const s: Session = { id: uid(), at: Date.now(), context: ctx, outfits: result.suggestions.map(x => ({ items: x.items, score: x.score })) };
     const list = [s, ...state.sessions], keep = list.slice(0, 200), drop = list.slice(200);

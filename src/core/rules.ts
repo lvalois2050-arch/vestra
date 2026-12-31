@@ -1,7 +1,7 @@
 import type { CriterionId, Rule, RuleKind, Test } from './types';
 
 export const CRITERIA: { id: CriterionId; name: string; weight: number; base: number }[] = [
-  { id: 'color', name: 'Color', weight: 18, base: 0.6 }, { id: 'formality', name: 'Formalidad', weight: 14, base: 0.6 },
+  { id: 'color', name: 'Color', weight: 18, base: 0.6 }, { id: 'harmony', name: 'Armonía entre piezas', weight: 18, base: 0.5 }, { id: 'formality', name: 'Formalidad', weight: 10, base: 0.6 },
   { id: 'climate', name: 'Clima', weight: 13, base: 0.6 }, { id: 'preferences', name: 'Tus preferencias', weight: 13, base: 0.55 },
   { id: 'style', name: 'Estilo', weight: 9, base: 0.6 }, { id: 'event', name: 'Evento', weight: 8, base: 0.6 },
   { id: 'proportion', name: 'Proporciones y corte', weight: 9, base: 0.6 }, { id: 'pattern', name: 'Patrones', weight: 6, base: 0.7 },
@@ -14,6 +14,7 @@ const F = {
   gray: 'Gray et al., PLOS ONE (2014)', schloss: 'Schloss y Palmer (2010)', wheel: 'Teoría clásica del círculo cromático', vou: 'The VOU, códigos de vestimenta (act. 2026-10)',
   layers: 'Man of Many, guía de capas (2026-04)', relaxed: 'Man of Many, corte relajado (2026)', wide: 'MR PORTER, pantalón ancho (2025-09)', scale: 'MR PORTER, rayas y cuadros (2016-10)',
   pat: 'He Spoke Style y Articles of Style, mezcla de patrones', belt: "Men's Wearhouse y BonneGueule, cinturón y calzado", shoe: 'Cole Haan, formalidad del calzado', clo: 'Suma de aislamiento por prenda, ASHRAE 55 (escala propia)',
+  pair: 'Alamdiya, John White y menwear.link, calzado con pantalón (2026)', hl: 'Permanent Style, High/low dressing', bc: 'Men’s Business Casual, calzado y pantalón (2026)',
   ed: 'Criterio editorial de VESTRA', user: 'Tus datos',
 };
 const r = (id: string, criterion: CriterionId, kind: RuleKind, name: string, description: string, when: Test[], effect: number, message: string, source: string, except?: Test[]): Rule =>
@@ -30,6 +31,7 @@ export const RULES: Rule[] = [
   r('EVE-M2', 'event', M, 'Piezas exigidas por el evento', 'Algunos eventos exigen saco, camisa o zapato de vestir, esmoquin, ropa deportiva o de playa.', [{ t: 'missingRequired' }], -1, 'No cumple el código del evento', F.vou),
   r('FOR-M1', 'formality', M, 'Rango de formalidad', 'Superior, inferior y calzado deben estar dentro del rango del evento; las capas admiten un nivel de margen.', [{ t: 'outOfRange' }], -1, 'Su formalidad queda fuera del rango', F.vou),
   r('FOR-M2', 'formality', M, 'Distancia máxima de formalidad', 'No mezcla piezas separadas por tres o más niveles.', [{ t: 'spread', min: 3 }], -1, 'Mezcla niveles de formalidad incompatibles', F.shoe),
+  r('FOR-M3', 'harmony', M, 'Piezas que no van juntas', 'Compara cada pareja (calzado con pantalón, capa con pantalón, calzado con torso, capa con base). Descarta el outfit si alguna se contradice, aunque sus niveles de formalidad sean parecidos.', [{ t: 'mismatch' }], -1, 'Combina piezas que no van juntas', F.pair),
   r('CLI-M1', 'climate', M, 'Sin abrigo pesado en calor', 'Con calor descarta prendas de mucho abrigo.', [{ t: 'wx', thermal: ['caluroso'] }, { t: 'itemWarmth', min: 3 }], -1, 'Abriga demasiado para el calor', F.clo),
   r('CLI-M2', 'climate', M, 'Sin prendas cortas en frío', 'Con frío descarta shorts, bermudas y sandalias.', [{ t: 'wx', thermal: ['frio', 'muy-frio'] }, { t: 'anyIs', in: ['shorts', 'bermudas', 'sandalias', 'trajes-bano'] }], -1, 'Deja la piel expuesta al frío', F.clo),
   r('CLI-M3', 'climate', M, 'Calzado delicado con lluvia', 'Con lluvia descarta sandalias, ante y lona en el calzado.', [{ t: 'wx', rain: true }, { t: 'slotIs', slot: 'shoes', in: ['sandalias', 'mat:ante', 'mat:lona'] }], -1, 'Ese calzado no resiste la lluvia', F.ed, [{ t: 'slotWaterproof', slot: 'shoes' }]),
@@ -55,13 +57,20 @@ export const RULES: Rule[] = [
   r('COL-12', 'color', N, 'Exceso de saturación', 'Dos o más piezas muy intensas.', [{ t: 'saturated', min: 2 }], -0.2, 'Más de una pieza muy intensa', F.ed),
   r('COL-13', 'color', N, 'Temperaturas en conflicto', 'Cálidos y fríos intensos sin un neutro entre ellos.', [{ t: 'warmCold' }], -0.14, 'Mezcla colores cálidos y fríos intensos', F.wheel),
   r('COL-14', 'color', P, 'Combinación clásica', 'Marino con beige, gris con blanco, café con azul, negro con blanco.', [{ t: 'classicPair' }], 0.16, 'Pareja de colores clásica', F.ed),
+  r('COL-15', 'color', N, 'Calzado café con pantalón negro', 'El negro pide calzado negro o blanco; el café se ve ajeno en conjuntos arreglados.', [{ t: 'slotColor', slot: 'shoes', in: ['Café', 'Camel', 'Chocolate'] }, { t: 'slotColor', slot: 'bottom', in: ['Negro'] }, { t: 'contextFormality', min: 3 }], -0.25, 'Calzado café con pantalón negro', F.bc),
+  r('COL-16', 'color', P, 'Calzado café con azul, gris o beige', 'Pareja habitual del café.', [{ t: 'slotColor', slot: 'shoes', in: ['Café', 'Chocolate', 'Camel', 'Burdeos'] }, { t: 'slotColor', slot: 'bottom', in: ['Marino', 'Mezclilla oscura', 'Mezclilla', 'Gris', 'Beige', 'Arena', 'Hueso', 'Olivo'] }], 0.12, 'El café del calzado va con el pantalón', F.bc),
+  r('COL-17', 'color', N, 'Zapato negro de vestir con beige', 'Resulta rígido; mejor café.', [{ t: 'slotColor', slot: 'shoes', in: ['Negro'] }, { t: 'slotIs', slot: 'shoes', in: ['zapatos-formales'] }, { t: 'slotColor', slot: 'bottom', in: ['Beige', 'Arena', 'Camel'] }], -0.15, 'Zapato negro con pantalón claro cálido', F.bc),
 
   // ── Formalidad ───────────────────────────────────────────────
   r('FOR-01', 'formality', P, 'Nivel ideal', 'La formalidad media coincide con la del evento.', [{ t: 'idealGap', max: 0.6 }], 0.32, 'Nivel de formalidad preciso', F.vou),
   r('FOR-02', 'formality', N, 'Lejos del nivel ideal', 'Media a más de un nivel del ideal.', [{ t: 'idealGap', min: 1.1 }], -0.3, 'Algo alejado del nivel ideal', F.vou),
   r('FOR-03', 'formality', P, 'Piezas del mismo nivel', 'Todas a un nivel de distancia o menos.', [{ t: 'spread', max: 1 }], 0.12, 'Todas las piezas hablan el mismo idioma', F.shoe),
-  r('FOR-04', 'formality', N, 'Mezcla amplia', 'Dos niveles entre la más y la menos formal.', [{ t: 'spread', min: 2, max: 2 }], -0.1, 'Mezcla piezas arregladas y relajadas', F.shoe),
-  r('FOR-05', 'formality', N, 'Calzado desfasado', 'Calzado y pantalón separados dos niveles.', [{ t: 'gap', a: 'shoes', b: 'bottom', min: 2 }], -0.25, 'El calzado no corresponde al pantalón', F.shoe),
+  r('FOR-04', 'harmony', N, 'Mezcla sin equilibrio', 'Dos niveles de distancia sin una pieza que los una.', [{ t: 'spread', min: 2, max: 2 }, { t: 'pairBelow', max: 0.6 }], -0.45, 'Mezcla piezas arregladas y relajadas', F.hl),
+  r('FOR-05', 'harmony', N, 'Calzado desfasado', 'El calzado no acompaña bien al pantalón.', [{ t: 'shoeFit', max: 0.59 }], -0.5, 'El calzado no corresponde al pantalón', F.pair),
+  r('HAR-01', 'harmony', P, 'Conjunto armonioso', 'Todas las parejas de piezas son compatibles.', [{ t: 'harmony', min: 0.7 }], 0.6, 'Todas las piezas van bien juntas', F.pair),
+  r('HAR-02', 'harmony', P, 'Calzado ideal', 'Pareja natural de calzado y pantalón.', [{ t: 'shoeFit', min: 0.85 }], 0.3, 'El calzado acompaña muy bien al pantalón', F.pair),
+  r('HAR-03', 'harmony', N, 'Unión floja', 'Hay una pareja de piezas poco natural.', [{ t: 'pairBelow', max: 0.6 }], -0.4, 'Pareja poco natural: {par}', F.pair),
+  r('HAR-04', 'harmony', P, 'Contraste logrado', 'Una pieza relajada con otra arreglada, unidas por el resto.', [{ t: 'highLow', min: 1, max: 1.9 }, { t: 'harmony', min: 0.7 }], 0.3, 'Contraste arreglado y casual bien resuelto', F.hl, [{ t: 'pairBelow', max: 0.65 }]),
 
   // ── Estilo ───────────────────────────────────────────────────
   r('EST-01', 'style', P, 'Estilo compartido', 'La mayoría de las piezas comparte un estilo.', [{ t: 'styleShare', min: 0.6 }], 0.3, 'Estilo coherente: {estilo}', F.ed),
@@ -75,6 +84,9 @@ export const RULES: Rule[] = [
   r('EVE-04', 'event', N, 'Marcadas para otros eventos', 'Asignaste estas prendas a otros eventos.', [{ t: 'eventTag', mode: 'no' }], -0.4, 'Incluye prendas que asignaste a otros eventos', F.user),
   r('EVE-05', 'event', P, 'Noche en oscuro', 'De noche favorece conjuntos de tono medio u oscuro.', [{ t: 'night' }, { t: 'meanLight', max: 0.5 }], 0.1, 'Tonos profundos para la noche', F.ed),
   r('EVE-06', 'event', P, 'Día claro', 'De día y con calor o templado favorece tonos claros.', [{ t: 'day' }, { t: 'wx', thermal: ['caluroso', 'templado'] }, { t: 'meanLight', min: 0.58 }], 0.08, 'Tonos claros para el día', F.ed),
+
+  r('EVE-07', 'event', P, 'Colores de la ocasión', 'Usa los colores propios de la fecha o el estilo.', [{ t: 'eventColor' }], 0.45, 'Colores propios de {evento}', F.ed),
+  r('EVE-08', 'event', N, 'Fuera de la paleta', 'El estilo elegido pide que toda la ropa siga sus colores.', [{ t: 'eventColor', miss: true }], -0.7, 'Se sale de los colores de {evento}', F.ed),
 
   // ── Proporciones ─────────────────────────────────────────────
   r('PRO-01', 'proportion', P, 'Volumen equilibrado', 'Una pieza amplia y otra cercana al cuerpo.', [{ t: 'volume', is: 'balanced' }], 0.28, 'Volúmenes equilibrados', F.relaxed),

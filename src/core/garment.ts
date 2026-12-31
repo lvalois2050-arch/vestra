@@ -1,5 +1,5 @@
 import type { Context, Garment, InspTags, Profile, Settings, TrendPack } from './types';
-import { LABELS, type Taxonomy } from './taxonomy';
+import { LABELS, canon, type Taxonomy } from './taxonomy';
 import { TESTS } from './tests';
 import { CRITERIA } from './rules';
 
@@ -8,7 +8,7 @@ export const uid = () => crypto.randomUUID();
 export function newGarment(tx: Taxonomy, category: string, subcategory: string, over: Partial<Garment> = {}): Garment {
   const d = tx.defaults(category, subcategory), now = Date.now();
   return {
-    id: uid(), name: '', category, subcategory, colors: [], pattern: d.pattern ?? 'liso', patternScale: 'media', material: d.material ?? 'otro', cut: d.cut ?? 'recto', fit: 'regular',
+    id: uid(), name: '', category, subcategory, colors: [], pattern: d.pattern ?? 'liso', patternScale: 'media', material: d.material ?? 'otro', cut: d.cut ?? 'recto', fit: d.fit ?? 'regular',
     formality: d.formality ?? 2, styles: d.styles ?? [], seasons: [], layers: d.layers ?? ['base'], warmth: d.warmth ?? 1, waterproof: d.waterproof ?? false, events: [], size: '', notes: '', tags: [],
     status: 'limpia', favorite: false, archived: false, imageId: null, createdAt: now, updatedAt: now, ...over,
   };
@@ -21,9 +21,10 @@ export function normalizeGarment(raw: Partial<Garment> & { id: string }): Garmen
   };
   const out = { ...base } as Record<string, unknown>;
   for (const [k, v] of Object.entries(raw)) if (v !== undefined) out[k] = v;
+  out.category = canon(out.category as string); out.subcategory = canon(out.subcategory as string);
   return out as unknown as Garment;
 }
-const ONE: Record<string, string> = { playeras: 'Playera', polos: 'Polo', camisas: 'Camisa', sobrecamisas: 'Sobrecamisa', sueteres: 'Suéter', sudaderas: 'Sudadera', chalecos: 'Chaleco', chamarras: 'Chamarra', abrigos: 'Abrigo', sacos: 'Saco', blazers: 'Blazer', trajes: 'Traje', 'pantalones-casuales': 'Pantalón', 'pantalones-formales': 'Pantalón', chinos: 'Chino', shorts: 'Short', bermudas: 'Bermuda', joggers: 'Jogger', 'pantalones-deportivos': 'Pants', 'zapatos-formales': 'Zapatos', mocasines: 'Mocasines', gorras: 'Gorra', sombreros: 'Sombrero', cinturones: 'Cinturón', relojes: 'Reloj', corbatas: 'Corbata', panuelos: 'Pañuelo', bufandas: 'Bufanda', bolsas: 'Bolsa', mochilas: 'Mochila', carteras: 'Cartera', pijamas: 'Pijama', 'trajes-bano': 'Traje de baño' };
+const ONE: Record<string, string> = { playeras: 'Playera', polos: 'Polo', camisas: 'Camisa', sobrecamisas: 'Sobrecamisa', sueteres: 'Suéter', sudaderas: 'Sudadera', chalecos: 'Chaleco', chamarras: 'Chamarra', abrigos: 'Abrigo', sacos: 'Saco', blazers: 'Blazer', trajes: 'Traje', 'pantalones-casuales': 'Pantalón', 'pantalones-formales': 'Pantalón', chinos: 'Chino', shorts: 'Short', bermudas: 'Bermuda', joggers: 'Jogger', 'deportiva-inferior': 'Deportivo', 'deportiva-superior': 'Deportiva', guantes: 'Guantes', sandalias: 'Sandalias', botas: 'Botas', botines: 'Botines', tenis: 'Tenis', 'calzado-deportivo': 'Tenis deportivos', lentes: 'Lentes', joyeria: 'Joyería', calcetines: 'Calcetines', jeans: 'Jeans', 'zapatos-formales': 'Zapatos', mocasines: 'Mocasines', gorras: 'Gorra', sombreros: 'Sombrero', cinturones: 'Cinturón', relojes: 'Reloj', corbatas: 'Corbata', panuelos: 'Pañuelo', bufandas: 'Bufanda', bolsas: 'Bolsa', mochilas: 'Mochila', carteras: 'Cartera', pijamas: 'Pijama', 'trajes-bano': 'Traje de baño' };
 export function autoName(tx: Taxonomy, g: Garment): string {
   const cat = ONE[g.category] ?? tx.cat(g.category)?.name ?? 'Prenda', sub = tx.sub(g.category, g.subcategory)?.name;
   return [cat, sub && !cat.toLowerCase().includes(sub.toLowerCase()) ? sub.toLowerCase() : '', g.colors[0]?.name.toLowerCase()].filter(Boolean).join(' ');
@@ -32,7 +33,7 @@ export const emptyProfile = (): Profile => ({ styles: [], colorsLiked: [], color
 export const emptyTags = (): InspTags => ({ styles: [], colors: [], categories: [], formality: null, layers: null, seasons: [], accessories: [], combo: null });
 export const defaultSettings = (): Settings => ({
   theme: 'auto', textScale: 1, reduceMotion: false, reduceTransparency: false, photoBg: 'gris', trends: false, view: 'cuadricula', lastBackup: null,
-  learning: true, learningIgnored: [], learningSince: 0, onboarded: false, weights: {},
+  learning: true, learningIgnored: [], learningSince: 0, onboarded: false, weights: {}, shopHidden: [], shopWanted: [],
 });
 const two = (n: number) => String(n).padStart(2, '0');
 export const isoDate = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;

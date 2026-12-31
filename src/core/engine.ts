@@ -10,8 +10,9 @@ export interface Result { suggestions: Suggestion[]; limited: string | null; mis
 /** Abrigo objetivo (suma de capas superiores, escala propia 0–5 por prenda) según la temperatura en °C. */
 const CURVE: [number, number][] = [[-5, 11], [3, 9], [10, 6.5], [16, 4.5], [22, 2.4], [27, 1.2], [32, 0.8]];
 export const THERMAL_TEMP: Record<Thermal, number> = { caluroso: 31, templado: 21, frio: 12, 'muy-frio': 3 };
-export function warmthTarget(ctx: Context): number {
-  const w = ctx.weather, t = (w.temp ?? THERMAL_TEMP[w.thermal]) - (w.wind ? 2 : 0);
+/** Haciendo ejercicio se viste como si hiciera unos 7 °C más (Nike, 2026: 10 a 20 °F). */
+export function warmthTarget(ctx: Context, ev?: EventDef): number {
+  const w = ctx.weather, t = (w.temp ?? THERMAL_TEMP[w.thermal]) - (w.wind ? 2 : 0) + (ev?.active ? 7 : 0);
   if (t <= CURVE[0][0]) return CURVE[0][1];
   for (let i = 1; i < CURVE.length; i++) if (t <= CURVE[i][0]) {
     const [a, x] = CURVE[i - 1], [b, y] = CURVE[i]; return x + ((y - x) * (t - a)) / (b - a);
@@ -115,6 +116,8 @@ export class Engine {
 
 export interface Request {
   garments: Garment[];
+  /** Ideas de compra que pueden completar el outfit, con su tope de piezas. `needShop`: solo outfits que incluyan alguna. */
+  shop?: Garment[]; maxShop?: number; needShop?: boolean;
   /** Prendas que deben conservarse. */
   locked?: ItemMap;
   /** Regeneración parcial: outfit actual y espacios que se pueden cambiar. */
@@ -123,10 +126,14 @@ export interface Request {
   count?: number;
 }
 
+/** Defectos visibles: si hay opciones sin ellos, las demás no se muestran. */
+const FLAWS = new Set(['FOR-04', 'FOR-05', 'HAR-03', 'COL-08', 'COL-09', 'COL-10', 'PRO-03', 'PRO-09', 'PAT-04', 'PAT-05', 'MAT-02', 'MAT-03', 'LAY-03', 'LAY-05', 'LAY-07', 'LAY-08', 'CLI-03', 'CLI-04', 'EST-02', 'EST-03', 'EVE-02', 'EVE-08', 'ACC-03', 'ACC-05', 'COL-15']);
 const PRE = new Set(['climate', 'layers', 'history']);
 
 export function generate(engine: Engine, req: Request): Result {
-  const { w } = engine, tx = w.tx, byId = new Map(req.garments.map(g => [g.id, g]));
+  const { w } = engine, tx = w.tx, every = req.shop?.length ? [...req.garments, ...req.shop] : req.garments, byId = new Map(every.map(g => [g.id, g]));
+  const maxShop = req.maxShop ?? 2, own = req.garments.some(g => !g.wish && !g.archived && !g.review), core = CORE.filter(s => !req.locked?.[s]);
+  const bought = (l: Look) => core.reduce((n, s) => n + (l[s]?.wish ? 1 : 0), 0);
   const empty = (conflict: string | null, missing: SlotReport[] = [], limited: string | null = null): Result => ({ suggestions: [], limited, missing, conflict, exhausted: false, evaluated: engine.evaluated });
   const usable = (g: Garment) => !g.archived && !g.review && g.status === 'limpia';
 
@@ -152,7 +159,7 @@ export function generate(engine: Engine, req: Request): Result {
   const pool = (s: Slot): Garment[] => {
     if (fixed[s]) return [fixed[s]!];
     if (partial && !change.has(s)) return [];
-    const mine = req.garments.filter(g => tx.slots(g).includes(s) && !Object.values(fixed).includes(g));
+    const mine = every.filter(g => tx.slots(g).includes(s) && !Object.values(fixed).includes(g));
     const reasons = new Map<string, number>(); const valid: Garment[] = [];
     let available = 0;
     for (const g of mine) {
@@ -163,10 +170,15 @@ export function generate(engine: Engine, req: Request): Result {
       else if (partial && req.current![s] === g.id) continue;
       else valid.push(g);
     }
-    if (CORE.includes(s)) reports.push({ slot: s, registered: mine.length, available, valid: valid.map(g => g.id), reasons: [...reasons].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count) });
+    if (CORE.includes(s)) reports.push({ slot: s, registered: mine.filter(g => !g.wish).length, available, valid: valid.filter(g => !g.wish).map(g => g.id), reasons: [...reasons].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count) });
     return valid;
   };
-  const rank = (s: Slot, l: Garment[], cap: number) => l.map(g => ({ g, v: engine.score({ ...fixed, [s]: g }, PRE).score })).sort((a, b) => b.v - a.v || (a.g.id < b.g.id ? -1 : 1)).slice(0, cap).map(x => x.g);
+  const rank = (s: Slot, l: Garment[], cap: number) => {
+    const r = l.map(g => ({ g, v: engine.score({ ...fixed, [s]: g }, PRE).score })).sort((a, b) => b.v - a.v || (a.g.id < b.g.id ? -1 : 1)).map(x => x.g);
+    // Tu ropa siempre tiene lugar; de la tienda entra una muestra variada en tipo.
+    const mine = r.filter(g => !g.wish).slice(0, cap), kinds = new Map<string, number>(), extra = r.filter(g => { if (!g.wish) return false; const n = kinds.get(g.subcategory) ?? 0; kinds.set(g.subcategory, n + 1); return n < 3; }).slice(0, Math.ceil(cap * 0.7));
+    return [...mine, ...extra];
+  };
 
   const onlyAccessories = partial && ![...change].some(s => CORE.includes(s));
   let looks: { look: Look; score: number }[] = [];
@@ -193,12 +205,12 @@ export function generate(engine: Engine, req: Request): Result {
     const pairs: typeof looks = [];
     for (const t of opt(T)) for (const b of opt(B)) {
       const look: Look = { ...fixed, top: t, bottom: b };
-      if (!engine.violation(look, true)) pairs.push({ look, score: engine.score(look, PRE).score });
+      if (bought(look) <= maxShop && !engine.violation(look, true)) pairs.push({ look, score: engine.score(look, PRE).score });
     }
     const triples: typeof looks = [];
     for (const p of capped(pairs, 170, 14, 18)) for (const s of opt(S)) {
       const look: Look = { ...p.look, shoes: s };
-      if (!engine.violation(look, true)) triples.push({ look, score: engine.score(look, PRE).score });
+      if (bought(look) <= maxShop && !engine.violation(look, true)) triples.push({ look, score: engine.score(look, PRE).score });
     }
 
     // 4. Capas: ninguna, una o dos. Si la pieza admite ambas posiciones y va sola, ocupa la exterior.
@@ -210,7 +222,7 @@ export function generate(engine: Engine, req: Request): Result {
         const ids = [p.look.top, mid, outer].filter(Boolean).map(g => g!.id);
         if (new Set(ids).size !== ids.length) return null;
         const look: Look = { ...p.look, mid: mid ?? fixed.mid, outer: outer ?? fixed.outer };
-        if (engine.violation(look)) return null;
+        if (bought(look) > maxShop || (req.needShop && (!bought(look) || (own && !CORE.some(s => look[s] && !look[s]!.wish)))) || engine.violation(look)) return null;
         const x = { look, score: engine.score(look).score }; looks.push(x); return x;
       };
       // En un cambio individual de capa se busca otra capa, no quitarla.
@@ -252,15 +264,17 @@ export function generate(engine: Engine, req: Request): Result {
     if (!done.length) return { ...empty(null, reports), limited: 'No hay otro accesorio compatible disponible.' };
   }
 
+  // Calidad: con opciones limpias a la mano, las que tienen un defecto visible se descartan.
+  if (!partial) { const clean = done.filter(x => { const e = engine.score(x.look); return !e.parts.some(p => p.fired.some(f => FLAWS.has(f.ruleId) && f.points < -0.3)); }); if (clean.length) { done.length = 0; done.push(...clean); } }
   // 6. Diversidad real: solo combinaciones distintas en alguna pieza principal.
   done.sort((a, b) => b.score - a.score);
   const picked: typeof done = [], count = req.count ?? 6;
-  const overlap = (a: Look, b: Look) => (a.top === b.top ? 0.35 : 0) + (a.bottom === b.bottom ? 0.35 : 0) + (a.shoes === b.shoes ? 0.12 : 0) + (a.outer === b.outer && a.mid === b.mid ? 0.18 : 0);
+  const overlap = (a: Look, b: Look) => (a.top === b.top ? 0.35 : 0) + (a.bottom === b.bottom ? 0.35 : 0) + (a.shoes === b.shoes ? 0.16 : 0) + (a.outer === b.outer && a.mid === b.mid ? 0.18 : 0);
   while (picked.length < count) {
     let bi = -1, bv = -Infinity;
     done.forEach((x, i) => {
-      if (picked.includes(x) || (picked.length && x.score < picked[0].score - 28)) return;
-      const v = x.score - 16 * Math.max(0, ...picked.map(p => overlap(p.look, x.look))); if (v > bv) { bv = v; bi = i; }
+      if (picked.includes(x) || (picked.length && x.score < picked[0].score - 18)) return;
+      const v = x.score - 2.5 * bought(x.look) - 16 * Math.max(0, ...picked.map(p => overlap(p.look, x.look))); if (v > bv) { bv = v; bi = i; }
     });
     if (bi < 0) break; picked.push(done[bi]);
   }
@@ -275,12 +289,13 @@ export function generate(engine: Engine, req: Request): Result {
 
 function fits(engine: Engine, look: Look, s: Slot, g: Garment): boolean {
   const { w } = engine, ideal = w.range.ideal, wx = w.ctx.weather, h = parseInt(w.ctx.time.slice(0, 2), 10) || 0;
-  if (Math.abs(g.formality - ideal) > 2 || w.event.forbid.some(k => isKind(g, k))) return false;
+  if (Math.abs(g.formality - ideal) > 1.5 || w.event.forbid.some(k => isKind(g, k))) return false;
   const tailored = !!look.bottom && w.tx.isSuit(look.bottom) || [look.mid, look.outer].some(x => x && ['sacos', 'blazers'].includes(x.category));
   switch (s) {
     case 'tie': return look.top?.category === 'camisas' && look.top.formality >= 3 && (g.subcategory === 'mono' ? ideal === 5 : w.event.id !== 'black-tie');
     case 'pocket': return tailored ? g.subcategory !== 'paliacate' : g.subcategory === 'paliacate';
     case 'belt': return !!look.bottom && !w.tx.isSuit(look.bottom) ? !look.bottom.styles.includes('deportivo') : w.event.id !== 'black-tie';
+    case 'gloves': return wx.thermal === 'muy-frio' && (g.subcategory === 'guantes-deportivos') === !!w.event.active;
     case 'scarf': return wx.thermal === 'frio' || wx.thermal === 'muy-frio';
     case 'hat': return g.subcategory === 'gorro-tejido' ? wx.thermal === 'frio' || wx.thermal === 'muy-frio' : g.subcategory === 'sombrero-paja' ? wx.thermal === 'caluroso' : !wx.rain || g.waterproof;
     case 'eyewear': return g.subcategory !== 'lentes-sol' || (h >= 7 && h < 18 && !wx.rain);
@@ -293,13 +308,15 @@ function fits(engine: Engine, look: Look, s: Slot, g: Garment): boolean {
 function dress(engine: Engine, start: Look, pools: Map<Slot, Garment[]>, current: ItemMap | null, change: Set<Slot> | null): Look {
   const { w } = engine, ev = w.event.accessories, p = w.profile, look: Look = { ...start };
   const want = new Set<Slot>([...ev.want, 'socks', ...p.accessories]);
-  if (['frio', 'muy-frio'].includes(w.ctx.weather.thermal)) { want.add('scarf'); }
+  if (['frio', 'muy-frio'].includes(w.ctx.weather.thermal)) { want.add('scarf'); } if (w.ctx.weather.thermal === 'muy-frio') want.add('gloves');
   for (const s of ACCESSORY) {
-    const l = pools.get(s); if (!l?.length || look[s]) continue;
+    const l = pools.get(s)?.filter(g => !g.wish || (s !== 'socks' && !ACCESSORY.some(x => look[x]?.wish) && CORE.filter(x => look[x]?.wish).length < 2)); if (!l?.length || look[s]) continue;
     const asked = !!(change && current && current[s]);          // el usuario pidió cambiar este accesorio
     if (!asked && (!want.has(s) || ev.avoid.includes(s) || p.noAccessories.includes(s) || (change && current && !current[s] && change.size < ALL_SLOTS.length))) continue;
     const now = engine.score(look).score; let best: Garment | null = null, bv = -Infinity;
-    for (const g of l) {
+    // Un accesorio de compra solo entra si ninguno tuyo sirve.
+    for (const g of [...l].sort((a, b) => Number(!!a.wish) - Number(!!b.wish))) {
+      if (g.wish && best && !best.wish) break;
       if (!fits(engine, look, s, g)) continue;
       const next = { ...look, [s]: g }; if (engine.violation(next)) continue;
       const v = engine.score(next).score - Math.abs(g.formality - w.range.ideal) * 0.8 + (g.styles.some(x => w.event.styles.includes(x)) ? 0.6 : 0) + (g.favorite ? 0.5 : 0);
@@ -310,9 +327,12 @@ function dress(engine: Engine, start: Look, pools: Map<Slot, Garment[]>, current
   return look;
 }
 
+export const NEED: Record<string, string> = {
+  'shoes:running|trail': 'tenis para correr', 'shoes:entrenamiento|running': 'tenis de entrenamiento', 'shoes:futbol|futbol-rapido': 'calzado de futbol', 'shoes:basquet': 'tenis de basquetbol', 'shoes:padel': 'tenis de cancha', 'shoes:trail|bota-montana': 'calzado para sendero', 'bottom:trajes': 'traje completo', 'any:mat=mezclilla': 'una prenda de mezclilla', 'any:mat=lino': 'una prenda de lino', 'shoes:bota-vaquera': 'botas vaqueras', 'any:sueter-navideno|sueter-jacquard|sueter-trenzas': 'un suéter festivo',
+};
 function tagText(ev: EventDef): string {
   const T: Record<string, string> = { tailored: 'traje, saco o blazer', 'dress-shirt': 'camisa de vestir', 'dress-shoes': 'zapato formal', tuxedo: 'esmoquin', 'white-shirt': 'camisa blanca', sport: 'ropa y calzado deportivos', swim: 'traje de baño o bermuda' };
-  return (ev.requireTags ?? []).map(t => T[t]).join(', ');
+  return (ev.requireTags ?? []).map(t => T[t] ?? NEED[t]).filter(Boolean).join(', ');
 }
 function describeLack(rep: SlotReport[], lack: Slot[], w: World): string {
   const bits = lack.map(s => {

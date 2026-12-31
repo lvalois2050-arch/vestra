@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 1.4.0 · 2026-12-31
+- Algoritmo: compara cada pareja de piezas (calzado con pantalón, capa con pantalón, calzado con torso, capa con base) en vez de restar niveles de formalidad. Las parejas que se contradicen se descartan; una opción con un defecto visible solo aparece si no hay otra.
+- 288 tipos de prenda (antes 148), sin repetidos. "Pantalones deportivos" y "Ropa deportiva, inferior" se unieron; las fichas se traducen solas.
+- "¿Para qué te vistes?" en siete grupos: día a día, salidas, trabajo y formal, deporte, fechas, por estilo, viaje. Con buscador.
+- Ideas de compra: 322 prendas dibujadas, por categoría, con enlace a H&M y Lefties. Completan outfits con una marca visible. Lista de compras con tus propias fotos.
+- Las prendas sin foto se muestran dibujadas en su color.
+
 ## 1.3.0 · 2026-12-31
 Cristal y movimiento a partir de dos grabaciones del usuario (barra de Apple Music).
 - Barra inferior de cristal con un lente que se infla al tocarla, amplía y tiñe la sección, sigue el dedo y se posa con un resorte. Al arrastrar, la pantalla cambia al soltar.
