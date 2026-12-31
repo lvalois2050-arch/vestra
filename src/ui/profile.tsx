@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { allRules, database, learning, load, refreshTrends, saveKv, saveProfile, saveSettings, tax, useStore } from '../data/store';
 import { checkBackup, exportBackup, restoreBackup, type Checked } from '../data/backup';
 import { forgetImages } from '../data/images';
-import { Btn, Chips, Empty, Field, Icon, IconBtn, Link, Page, Segs, Sheet, Swatches, Switch, act, ask, back, fail, opts, toast } from './kit';
+import { Btn, Chips, Empty, Field, Icon, IconBtn, Link, Page, Segs, Sheet, Swatches, Switch, act, ask, back, fail, opts, toast, toTop } from './kit';
 import { ACCESSORY, GROUPS, LABELS, type Category, type GroupId, type Place } from '../core/taxonomy';
 import { CRITERIA } from '../core/rules';
 import { EVENTS, FORBID_PRESETS } from '../core/events';
@@ -11,7 +11,7 @@ import { featureLabel } from '../core/tests';
 import { PALETTE } from '../core/color';
 import type { CriterionId, EventDef, Fit, PairRule, Rule, Selector, Slot, Trend } from '../core/types';
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 const days = (t: number) => Math.floor((Date.now() - t) / 864e5);
 export const backupText = (t: number | null) => (t === null ? 'Nunca has guardado un respaldo' : days(t) === 0 ? 'Último respaldo: hoy' : `Último respaldo: hace ${days(t)} ${days(t) === 1 ? 'día' : 'días'}`);
 
@@ -32,7 +32,7 @@ export function StyleProfile() {
     <><Field label="Cortes"><Chips multi label="Cortes" options={opts(LABELS.cuts)} value={p.cuts} onChange={v => up({ cuts: v })} /></Field><Field label="Ajuste"><Chips multi label="Ajuste" options={opts(LABELS.fits) as [Fit, string][]} value={p.fits} onChange={v => up({ fits: v })} /></Field><Field label="¿Qué pesa más?" hint="Con 4 o 5, favorezco ajustes sueltos y telas suaves."><Segs label="Comodidad" options={[['1', 'Imagen'], ['3', 'Equilibrio'], ['4', 'Comodidad'], ['5', 'Máxima']]} value={String(p.comfort ?? 3)} onChange={v => up({ comfort: +v })} /></Field></>,
     <><Field label="Calzado que prefieres"><Chips multi label="Calzado" options={tx.cats.filter(c => c.group === 'calzado' && !c.hidden).map(c => [c.id, c.name])} value={p.shoes} onChange={v => up({ shoes: v })} /></Field><Field label="Accesorios que sí usas" hint="Los sumaré cuando el evento lo permita."><Chips multi label="Accesorios preferidos" options={ACCESSORY.map(x => [x, LABELS.slots[x]])} value={p.accessories} onChange={v => up({ accessories: v, noAccessories: p.noAccessories.filter(x => !v.includes(x)) })} /></Field><Field label="Accesorios que nunca usas"><Chips multi label="Accesorios que no usas" options={ACCESSORY.map(x => [x, LABELS.slots[x]])} value={p.noAccessories} onChange={v => up({ noAccessories: v, accessories: p.accessories.filter(x => !v.includes(x)) })} /></Field><div class="group mt"><Link to="parejas" icon="no">Combinaciones que no me gustan</Link></div></>,
   ], T = ['Estilo', 'Colores', 'Cortes', 'Detalles'];
-  return <Page title="Mi estilo" sub="Todo es opcional y se guarda al instante. Puedes cambiarlo cuando quieras." back="perfil" foot={step < 3 ? <Btn kind="main" onClick={() => { setStep(step + 1); scrollTo(0, 0); }}>Seguir con {T[step + 1].toLowerCase()}</Btn> : <Btn kind="main" icon="check" onClick={act(async () => { if (!settings.onboarded) await saveSettings({ onboarded: true }); back('perfil'); })}>Listo</Btn>}>
+  return <Page title="Mi estilo" sub="Todo es opcional y se guarda al instante. Puedes cambiarlo cuando quieras." back="perfil" foot={step < 3 ? <Btn kind="main" onClick={() => { setStep(step + 1); toTop(); }}>Seguir con {T[step + 1].toLowerCase()}</Btn> : <Btn kind="main" icon="check" onClick={act(async () => { if (!settings.onboarded) await saveSettings({ onboarded: true }); back('perfil'); })}>Listo</Btn>}>
     <div class="mt"><Segs label="Sección" options={T.map((t, i) => [String(i), t])} value={String(step)} onChange={v => setStep(+v)} /></div>{parts[step]}
     <Btn kind="plain" class="wide mt" onClick={act(async () => { if (await ask('¿Vaciar tu perfil de estilo?', 'Se borran estas preferencias. Tu armario, tus calificaciones y tus combinaciones no cambian.', 'Vaciar')) await saveKv('profile', emptyProfile()); })}>Vaciar perfil</Btn>
   </Page>;

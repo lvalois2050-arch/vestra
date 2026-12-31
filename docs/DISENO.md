@@ -1,14 +1,18 @@
-# Sistema de diseño (Fase 4)
+# Sistema de diseño (1.2.0)
 
-**Idea:** las prendas sobre un fondo neutro; la interfaz casi desaparece. Elemento propio: el **perchero** de Inicio. Ícono: solapas de un saco que forman una V con forro burdeos.
+**Idea:** las prendas ponen el color. El velo superior y el anillo de puntuación toman los tonos del outfit en pantalla; todo lo demás es blanco, gris y negro. Sin outfit, el velo usa burdeos y lila.
+
+**Referencia del usuario:** "Pulsemind", de sujon.co y Oripio (Instagram). Se tomó el lenguaje (cabecera compacta, tarjetas blancas sin borde, cápsulas negras, tipografía ligera), no su contenido, íconos ni degradados.
 
 | Token | Claro | Oscuro |
 |---|---|---|
-| Fondo / superficie | `#EFF0EE` / `#FFFFFF` | `#0F1110` / `#1A1D1B` |
-| Tinta / secundaria | `#161817` / `#575C59` | `#F1F2F0` / `#A6ACA8` |
-| Acento (forro) | `#7A1F35` | `#EC9AAC` |
+| Fondo / superficie | `#F1F1F3` / `#FFFFFF` | `#0D0D0F` / `#1B1B1E` |
+| Tinta / secundaria | `#131315` / `#5A5B61` | `#F3F3F5` / `#A9AAB0` |
+| Acento | `#7A1F35` | `#EC9AAC` |
 
-**Tipografía:** la del sistema (San Francisco) con el estilo dinámico `-apple-system-body`: respeta el tamaño de letra del iPhone.
-**Cristal:** solo en barra inferior, botones flotantes y avisos, como pide Apple para controles y navegación. Nunca sobre contenido. Se hizo con CSS propio (desenfoque, reflejo y borde); no se usó la librería de referencia porque exige React y WebGL. La refracción real no se reproduce.
-**Navegación:** cinco pestañas al alcance del pulgar. Objetivos táctiles principales de 44 px.
-**Accesibilidad:** contraste AA comprobado en claro y oscuro; reducción de movimiento, de transparencia y mayor contraste del sistema; estados vacíos, de carga y de error; confirmación en acciones destructivas.
+**Estructura:** `Page` = cabecera fija, `.scroll` y controles. El documento no se desplaza: evita que iOS dibuje contenido bajo la hora. `.scroll` se desvanece antes de los controles.
+**Navegación:** pestañas raíz con título a la izquierda y barra inferior; pantallas internas con título centrado y volver. Con botón principal (`task`) la barra se oculta.
+**Tipografía:** San Francisco con `-apple-system-body`: títulos en peso 500.
+**Cristal:** solo la barra inferior y los avisos.
+**Accesibilidad:** contraste AA y desbordes comprobados en claro y oscuro; los íconos sin texto tienen nombre para VoiceOver.
+**Revisar:** `npx tsx scripts/shots.ts [dark] [alto]` guarda capturas con las áreas seguras del iPhone.

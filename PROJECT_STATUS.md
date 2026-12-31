@@ -2,7 +2,7 @@
 
 Actualizado: 2026-12-30.
 
-**Versión:** 1.1.0 (importación de muchas fotos con clasificación por reglas). Todas las funciones solicitadas están implementadas; no hay funciones simuladas.
+**Versión:** 1.2.0 (rediseño de la interfaz). Todas las funciones solicitadas están implementadas; no hay funciones simuladas.
 
 **Publicada:** https://lvalois2050-arch.github.io/vestra/ (flujo "Probar y publicar" correcto: Chrome, WebKit y Safari en simulador de iPhone).
 

@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 1.2.0 · 2026-12-31
+Rediseño de la interfaz a partir de capturas y una referencia del usuario.
+- Corregido: texto cortado bajo la hora, contenido visible entre el botón y la barra, enlaces desalineados, espacio vacío arriba y fecha en inglés.
+- El contenido se desplaza entre la cabecera y los controles; ya no pasa por debajo.
+- Generador en una sola pantalla: eventos en fila, clima con íconos, temperatura con − y +.
+- Inicio muestra tu mejor opción del momento.
+- Velo superior y anillo de puntuación con los colores de las prendas.
+- Barra inferior compacta; se oculta en las tareas con un botón principal.
+
 ## 1.1.0 · 2026-12-30
 - Elegir muchas fotos a la vez: detecta color y patrón, y propone categoría, material, formalidad y abrigo, sin IA.
 - Pantalla "Por revisar": corregir y confirmar por grupos, con deshacer. Las fotos repetidas se omiten.

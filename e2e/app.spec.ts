@@ -16,7 +16,7 @@ const test = base.extend<{ app: Awaited<ReturnType<typeof serve>>; errors: strin
 });
 const btn = (p: Page, n: string | RegExp) => p.getByRole('button', { name: n, exact: typeof n === 'string' });
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
-const outfit = async (p: Page, url: string, ev = 'Cena', wx = 'Frío') => { await p.goto(url + '#/outfit'); await btn(p, 'Ver todos los eventos').click(); await btn(p, ev).click(); await btn(p, wx).click(); await btn(p, 'Generar outfits').click(); await p.waitForURL(/resultados/); };
+const outfit = async (p: Page, url: string, ev = 'Cena', wx = 'Frío') => { await p.goto(url + '#/outfit'); await btn(p, 'Ver todos los eventos').click(); await p.getByRole('dialog').getByRole('button', { name: ev, exact: true }).click(); await btn(p, wx).click(); await btn(p, 'Generar outfits').click(); await p.waitForURL(/resultados/); };
 /** Deja tres fotos importadas sin confirmar. */
 const queue = async (p: Page, url: string) => { await p.goto(url + '#/registro'); const f = []; for (const [s, c] of [['pants', '#1f3a8a'], ['tee', '#3b8b4c'], ['cap', '#c62a2f']]) f.push({ name: 'IMG.png', mimeType: 'image/png', buffer: await drawPhoto(p, s, c) }); await p.setInputFiles('input[type=file] >> nth=0', f); await expect(p.locator('.rev .gi')).toHaveCount(3); await expect(p.getByText('Clasificando')).toHaveCount(0); };
 const pieces = async (p: Page) => { await p.locator('.pieces .t b').first().waitFor(); return p.locator('.pieces .t b').allTextContents(); };
@@ -108,7 +108,7 @@ test('todas las pantallas: sin desbordes, con objetivos táctiles amplios, contr
     for (const r of ROUTES.filter(x => !process.env.ONLY || process.env.ONLY === x)) {
       await page.evaluate(x => { location.hash = '#/' + x; }, r); await page.waitForTimeout(330);
       const bad = await page.evaluate(() => {
-        const out: string[] = [], W = innerWidth; if (document.documentElement.scrollWidth > W + 1) out.push(`desborde ${document.documentElement.scrollWidth}`);
+        const out: string[] = [], W = innerWidth; for (const e of [document.documentElement, ...document.querySelectorAll('.scroll')]) if (e.scrollWidth > W + 1) out.push(`desborde ${e.scrollWidth}`);
         for (const b of document.querySelectorAll<HTMLElement>('button,label.btn,input,select')) { if (b.matches('input[type=file],input[type=range]') || !b.offsetWidth) continue; const q = b.getBoundingClientRect(); if (q.height < 32 || q.width < 26) out.push(`pequeño ${Math.round(q.width)}×${Math.round(q.height)} ${b.textContent || b.getAttribute('aria-label')}`); if (!(b.textContent?.trim() || b.getAttribute('aria-label') || b.closest('label'))) out.push('sin nombre: ' + b.outerHTML.slice(0, 80)); }
         const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!, rgb = (c: string) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; }, lum = (c: number[]) => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
         for (const el of document.querySelectorAll<HTMLElement>('main *')) { if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()) || !el.offsetWidth || el.closest('.photo,.glass,:disabled,[style*="opacity"]')) continue; let p: HTMLElement | null = el, bg = [0, 0, 0, 0]; while (p && bg[3] < 250) { bg = rgb(getComputedStyle(p).backgroundColor); p = p.parentElement; } const a = lum(rgb(getComputedStyle(el).color)), b = lum(bg), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (k < 4.5) out.push(`contraste ${k.toFixed(2)} "${el.textContent!.slice(0, 30)}"`); }
@@ -123,14 +123,14 @@ test('ningún botón sin función', async ({ page, app, errors, browserName }) =
   test.skip(browserName === 'webkit', 'El recorrido de botones es independiente del motor');
   test.setTimeout(560000);
   await page.goto(app.url); for (const i of [0, 2, 10, 11, 14, 16, 18]) await addByUi(page, app.url, SET[i]); await queue(page, app.url);
-  const snap = () => page.evaluate(() => location.hash + '|' + document.documentElement.className + document.documentElement.dataset.theme + document.documentElement.style.cssText + '|' + scrollY + '|' + document.body.innerHTML.replace(/blob:[^"]+/g, '')), dead: string[] = []; let n = 0;
+  const snap = () => page.evaluate(() => location.hash + '|' + document.documentElement.className + document.documentElement.dataset.theme + document.documentElement.style.cssText + '|' + (document.querySelector('.scroll')?.scrollTop ?? 0) + '|' + document.body.innerHTML.replace(/blob:[^"]+/g, '')), dead: string[] = []; let n = 0;
   for (const r of ROUTES.filter(x => !process.env.ONLY || process.env.ONLY === x)) {
     const setup = async () => {
-      await page.evaluate(() => { location.hash = '#/x'; }); await page.waitForTimeout(25);
+      await page.evaluate(() => { document.querySelector<HTMLElement>('[aria-label="Cerrar aviso"]')?.click(); location.hash = '#/x'; }); await page.waitForTimeout(25);
       if (r === 'resultados' || r === 'editor') { await outfit(page, app.url, 'Salida casual', 'Templado'); if (r === 'editor') { await btn(page, 'Abrir en el editor').first().click(); await page.locator('.look button.it:not(.hid)').first().click(); } } else await page.evaluate(x => { location.hash = '#/' + x; }, r);
       await page.waitForTimeout(70);
     };
-    await setup(); const labels = await page.locator('main button:visible:not(:disabled)').evaluateAll(l => l.map(b => ({ t: (b.getAttribute('aria-label') || b.textContent || '').trim(), g: b.matches('.gi,.lrow,.rail>button,.masonry>button,.look .it') ? 'pieza' : b.closest('[role=group]')?.getAttribute('aria-label') ?? '', sel: b.getAttribute('aria-pressed') === 'true' && !!b.closest('.segs,.chips,.hs') })));
+    await setup(); const labels = await page.locator('main button:visible:not(:disabled)').evaluateAll(l => l.map(b => ({ t: (b.getAttribute('aria-label') || b.textContent || '').trim(), g: b.matches('.gi,.lrow,.rail>button,.masonry>button,.look .it') ? 'pieza' : b.closest('[role=group]')?.getAttribute('aria-label') ?? '', sel: b.getAttribute('aria-pressed') === 'true' && !!b.closest('[role=group]') })));
     const kinds = new Set<string>(), t0 = Date.now(); console.log(r, labels.length);
     for (let i = 0; i < labels.length; i++) {
       if (labels[i].sel || labels[i].t === 'Volver') continue; const g = labels[i].g, k = labels[i].t.replace(/\d+/g, '#'), m = [...kinds].filter(x => g && x.startsWith(g + '¦')).length; if (kinds.has(g + '¦' + k) || m >= 2) continue; kinds.add(g + '¦' + k); // dos por grupo de opciones iguales

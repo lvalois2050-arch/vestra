@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { allEvents, database, deleteGarment, duplicateGarment, recategorize, saveGarment, saveSettings, setStatusMany, tax, useStore } from '../data/store';
 import { FRAME, drawFrame, openPhoto, renderPhoto, type Frame, type Work } from '../data/images';
-import { Btn, Chips, Dot, Empty, Field, Icon, IconBtn, Page, Photo, PickPhoto, Segs, Sheet, Swatches, Switch, act, ask, back, fail, go, opts, replace, toast } from './kit';
+import { Btn, Chips, Dot, Empty, Field, Icon, IconBtn, Page, Photo, PickPhoto, Segs, Sheet, Swatches, Switch, act, ask, back, fail, go, opts, replace, toast, toTop } from './kit';
 import { startImport } from './review';
 import { GROUPS, LABELS, type GroupId } from '../core/taxonomy';
 import { autoName, newGarment } from '../core/garment';
@@ -88,7 +88,7 @@ const F0: Frame = { scale: 1, x: 0, y: 0, rot: 0 };
 
 export function PhotoEditor({ work, frame, cut, onFrame, onCut }: { work: Work; frame: Frame; cut: boolean; onFrame: (f: Frame) => void; onCut: (v: boolean) => void }) {
   const r = useRef<HTMLCanvasElement>(null), pts = useRef(new Map<number, { x: number; y: number }>()), cur = useRef(frame); cur.current = frame;
-  useEffect(() => { const c = r.current!; if (c.width !== FRAME.w / 2) { c.width = FRAME.w / 2; c.height = FRAME.h / 2; } drawFrame(c, cut && work.cut ? work.cut : work.photo, frame, cut && work.cut ? '#dfe1de' : work.fill); }, [work, frame, cut]);
+  useEffect(() => { const c = r.current!; if (c.width !== FRAME.w / 2) { c.width = FRAME.w / 2; c.height = FRAME.h / 2; } drawFrame(c, cut && work.cut ? work.cut : work.photo, frame, cut && work.cut ? '#e4e4e8' : work.fill); }, [work, frame, cut]);
   const move = (e: PointerEvent) => {
     const p = pts.current, a = p.get(e.pointerId); if (!a) return; const box = r.current!.getBoundingClientRect(), f = { ...cur.current };
     if (p.size === 2) { const o = [...p].find(([k]) => k !== e.pointerId)![1], d0 = Math.hypot(a.x - o.x, a.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y); if (d0 > 8) f.scale = Math.max(0.4, Math.min(5, f.scale * (d1 / d0))); }
@@ -124,7 +124,7 @@ export function Register({ id }: { id?: string }) {
     setBusy('Guardando'); try {
       const im = work ? await renderPhoto(work, d.frame, d.cut) : undefined;
       await saveGarment({ ...g, review: undefined, name: name.trim(), imageId: im?.id ?? g.imageId, cutout: im ? d.cut && !!work?.cut : g.cutout }, im);
-      toast(old ? 'Cambios guardados' : 'Prenda guardada'); if (again) { setD(null); setMore(false); scrollTo(0, 0); } else if (old) back(old.review ? 'revisar' : 'armario'); else replace(`armario`);
+      toast(old ? 'Cambios guardados' : 'Prenda guardada'); if (again) { setD(null); setMore(false); toTop(); } else if (old) back(old.review ? 'revisar' : 'armario'); else replace(`armario`);
     } catch (e) { fail(e); } finally { setBusy(''); }
   };
   const setColor = (i: number, c: GColor | null) => up({ colors: c ? (i < g.colors.length ? g.colors.map((x, j) => (j === i ? c : x)) : [...g.colors, c]) : g.colors.filter((_, j) => j !== i) });

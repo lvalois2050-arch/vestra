@@ -18,3 +18,5 @@ Todas del 2026-12-30.
 | 12 | No usar Astryx, Impeccable, Taste Skill ni las habilidades de Emil Kowalski | No hicieron falta; menos dependencias | Instalarlas | — | Sí |
 | 13 | Clasificar fotos con reglas de silueta, no con un modelo | La app no puede usar IA ni reconocimiento de prendas | Modelo local, servicio externo | No distingue bien camisa, suéter y chamarra: el usuario confirma por grupos | Sí |
 | 14 | Las prendas importadas esperan confirmación | Una categoría equivocada daría malos outfits | Agregarlas directo | Un paso más, en bloque | Sí |
+| 15 | Desplazar solo el contenido, no el documento | iOS dibujaba texto bajo la hora | Tapar con un degradado (falló en el iPhone) | Tocar la hora ya no sube al inicio; se logra tocando la pestaña activa | Sí |
+| 16 | Color de la interfaz tomado de las prendas | Identidad propia frente a la referencia | Degradado fijo | Outfits neutros usan el tono base | Sí |

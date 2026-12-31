@@ -3,7 +3,7 @@
   const W = ms => new Promise(r => setTimeout(r, ms)), t0 = Date.now(), rep = async (step, info, ok) => { for (let i = 0; ; i++) try { return await fetch('./reporte', { method: 'POST', body: JSON.stringify({ step, info, ok, ms: Date.now() - t0 }) }); } catch (e) { if (i > 8) throw e; await W(1000); } };
   const until = async (f, n) => { for (let i = 0; i < 450; i++) { const x = f(); if (x) return x; await W(100); } throw Error('tiempo agotado: ' + n); };
   const T = x => [...document.querySelectorAll('main button')].find(e => e.textContent.trim() === x), tap = async x => { (await until(() => T(x), x)).click(); await W(150); }, go = async h => { location.hash = '#/x'; await W(80); location.hash = '#/' + h; await W(500); };
-  const fits = async n => { if (document.documentElement.scrollWidth > innerWidth + 1) throw Error(`${n} se desborda: ${document.documentElement.scrollWidth} > ${innerWidth}`); };
+  const fits = async n => { for (const e of [document.documentElement, ...document.querySelectorAll('.scroll')]) if (e.scrollWidth > innerWidth + 1) throw Error(`${n} se desborda: ${e.scrollWidth} > ${innerWidth}`); };
   const photos = async n => { await until(() => document.querySelectorAll('.gi img').length === 4, n); const l = [...document.querySelectorAll('.gi img')]; await Promise.all(l.map(i => i.decode())); return l.filter(i => i.naturalWidth > 0).length; };
   const phase = sessionStorage.getItem('fase') ?? '1';
   try {
