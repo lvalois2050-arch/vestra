@@ -2,7 +2,7 @@
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { DB, IMAGES, explain, type StoreName } from './db';
 import { cleanImages } from './backup';
-import { defaultContext, defaultSettings, emptyProfile, normalizeGarment, uid, validateTrends } from '../core/garment';
+import { autoName, defaultContext, defaultSettings, emptyProfile, newGarment, normalizeGarment, uid, validateTrends } from '../core/garment';
 import { EVENTS } from '../core/events';
 import { RULES } from '../core/rules';
 import { Taxonomy, emptyTaxonomy, type TaxonomyEdits } from '../core/taxonomy';
@@ -16,10 +16,11 @@ export interface State {
   garments: Garment[]; outfits: OutfitRecord[]; sessions: Session[]; collections: Collection[]; inspirations: Inspiration[];
   profile: Profile; settings: Settings; taxonomy: TaxonomyEdits; events: EventDef[]; overrides: Record<string, RuleOverride>; pairs: PairRule[]; trends: TrendPack | null;
   context: Context; result: Result | null; editing: OutfitRecord | null; persisted: boolean | null;
+  importing: { done: number; total: number; repeated: number; failed: string[]; stop: boolean } | null;
 }
 export const state: State = {
   ready: false, fatal: null, garments: [], outfits: [], sessions: [], collections: [], inspirations: [], profile: emptyProfile(), settings: defaultSettings(), taxonomy: emptyTaxonomy(),
-  events: [], overrides: {}, pairs: [], trends: null, context: defaultContext(), result: null, editing: null, persisted: null,
+  events: [], overrides: {}, pairs: [], trends: null, context: defaultContext(), result: null, editing: null, persisted: null, importing: null,
 };
 let db: DB; export const database = () => db;
 const subs = new Set<() => void>();
@@ -132,4 +133,19 @@ export function recordFrom(s: Pick<Suggestion, 'items' | 'score' | 'summary' | '
   const env = makeEngine(ctx).score(lookOf(s.items)).env, now = Date.now();
   const rules = s.breakdown.filter(b => b.criterion !== 'history').flatMap(b => b.fired).filter(f => !f.ruleId.startsWith('APR') && !f.ruleId.startsWith('TEN')).map(f => `r:${f.ruleId}`);
   return { id: uid(), items: s.items, hidden: [], locked: [], context: ctx, score: s.score, summary: s.summary, pros: s.pros, cons: s.cons, features: [...env.features(), ...rules], name: '', saved: false, favorite: false, rating: null, ratedAt: null, comment: '', disliked: false, worn: [], createdAt: now, updatedAt: now };
+}
+
+/** Guarda varias fichas ya existentes en una sola transacción. */
+export async function saveMany(list: Garment[]) {
+  const now = Date.now(), l = list.map(g => ({ ...g, updatedAt: now }));
+  await db.write(['garments'], o => l.forEach(g => o('garments').put(g))); const m = new Map(l.map(g => [g.id, g])); set({ garments: state.garments.map(g => m.get(g.id) ?? g) });
+}
+export async function deleteMany(ids: string[]) {
+  const gone = state.garments.filter(g => ids.includes(g.id)); await db.write(['garments'], o => ids.forEach(i => o('garments').delete(i))); set({ garments: state.garments.filter(g => !ids.includes(g.id)) });
+  for (const g of gone) if (g.imageId) await dropImage(g.imageId);
+}
+/** Cambia la categoría y aplica sus valores sugeridos; conserva foto, colores y patrón. */
+export function recategorize(g: Garment, category: string, subcategory = ''): Garment {
+  const tx = tax(), sub = subcategory || tx.cat(category)?.subs.find(s => !s.hidden)?.id || '', f = newGarment(tx, category, sub), n: Garment = { ...g, category, subcategory: sub, formality: f.formality, warmth: f.warmth, material: f.material, cut: f.cut, styles: f.styles, layers: f.layers, waterproof: f.waterproof };
+  if (g.pattern === 'liso') n.pattern = f.pattern; return { ...n, name: autoName(tx, n) };
 }

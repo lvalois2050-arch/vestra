@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { allEvents, database, deleteGarment, duplicateGarment, saveGarment, saveSettings, setStatusMany, tax, useStore } from '../data/store';
+import { allEvents, database, deleteGarment, duplicateGarment, recategorize, saveGarment, saveSettings, setStatusMany, tax, useStore } from '../data/store';
 import { FRAME, drawFrame, openPhoto, renderPhoto, type Frame, type Work } from '../data/images';
 import { Btn, Chips, Dot, Empty, Field, Icon, IconBtn, Page, Photo, PickPhoto, Segs, Sheet, Swatches, Switch, act, ask, back, fail, go, opts, replace, toast } from './kit';
+import { startImport } from './review';
 import { GROUPS, LABELS, type GroupId } from '../core/taxonomy';
 import { autoName, newGarment } from '../core/garment';
 import { lch, nameColor, paletteHex } from '../core/color';
@@ -15,7 +16,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, 
 
 export function applyFilters(list: Garment[], f: Filters, uses: Map<string, number>): Garment[] {
   const tx = tax(), words = norm(f.q).split(/\s+/).filter(Boolean);
-  const out = list.filter(g => g.archived === f.archived && (!f.fav || g.favorite) && (!f.group || tx.cat(g.category)?.group === f.group) && (!f.cats.length || f.cats.includes(g.category)) &&
+  const out = list.filter(g => !g.review && g.archived === f.archived && (!f.fav || g.favorite) && (!f.group || tx.cat(g.category)?.group === f.group) && (!f.cats.length || f.cats.includes(g.category)) &&
     (!f.colors.length || g.colors.some(c => f.colors.includes(c.name))) && (!f.seasons.length || !g.seasons.length || g.seasons.some(s => f.seasons.includes(s))) && (!f.formality.length || f.formality.includes(String(g.formality))) && (!f.status.length || f.status.includes(g.status)) &&
     (!words.length || (h => words.every(w => h.includes(w)))(norm([g.name, tx.label(g), g.notes, g.size, LABELS.materials[g.material], LABELS.patterns[g.pattern], ...g.tags, ...g.colors.map(c => c.name)].join(' ')))));
   const by: Record<Sort, (a: Garment, b: Garment) => number> = {
@@ -30,14 +31,15 @@ export function Wardrobe() {
   const up = (p: Partial<Filters>) => setF(x => ({ ...x, ...p }));
   const uses = useMemo(() => { const m = new Map<string, number>(); for (const o of s.outfits) for (const id of Object.values(o.items)) m.set(id, (m.get(id) ?? 0) + o.worn.length); return m; }, [s.outfits]);
   const list = applyFilters(s.garments, f, uses), n = f.cats.length + f.colors.length + f.seasons.length + f.formality.length + f.status.length + (f.fav ? 1 : 0) + (f.archived ? 1 : 0);
-  const wash = s.garments.filter(g => g.status === 'lavanderia' && !g.archived), tx = tax(), cats = tx.cats.filter(c => s.garments.some(g => g.category === c.id));
+  const pend = s.garments.filter(g => g.review).length, wash = s.garments.filter(g => g.status === 'lavanderia' && !g.archived), tx = tax(), cats = tx.cats.filter(c => s.garments.some(g => !g.review && g.category === c.id));
   return <Page title="Armario" actions={<><IconBtn n={s.settings.view === 'lista' ? 'grid' : 'list'} label={s.settings.view === 'lista' ? 'Ver en cuadrícula' : 'Ver en lista'} onClick={act(() => saveSettings({ view: s.settings.view === 'lista' ? 'cuadricula' : 'lista' }))} /><IconBtn n="plus" label="Agregar prenda" onClick={() => go('registro')} /></>}>
-    {s.garments.length > 0 && <>
+    {(pend > 0 || s.importing) && <button type="button" class="note ok" style={{ width: '100%', textAlign: 'left', display: 'flex', gap: '10px', alignItems: 'center' }} onClick={() => go('revisar')}><Icon n="image" /><span class="grow">{s.importing ? `Clasificando ${s.importing.total} fotos` : `${pend} ${pend === 1 ? 'prenda' : 'prendas'} por revisar`}</span><Icon n="chev" s={18} /></button>}
+    {s.garments.length > pend && <>
       <div class="search"><input type="search" placeholder="Buscar por nombre, color, material" aria-label="Buscar prendas" value={f.q} onInput={e => up({ q: e.currentTarget.value })} /><IconBtn n="filter" label={`Filtros${n ? `, ${n} activos` : ''}`} on={n > 0} class="round flat" onClick={() => setOpen(true)} /></div>
       <div class="hs" role="group" aria-label="Grupo">{[{ id: null, name: 'Todo' }, ...GROUPS].map(x => <button type="button" key={x.id} class={`chip ${f.group === x.id ? 'on' : ''}`} aria-pressed={f.group === x.id} onClick={() => up({ group: x.id as GroupId | null })}>{x.name}</button>)}</div>
       {f.status.includes('lavanderia') && wash.length > 0 && <Btn class="wide mt" icon="check" onClick={act(async () => { await setStatusMany(wash.map(g => g.id), 'limpia'); up({ status: [] }); toast(`${wash.length} ${wash.length === 1 ? 'prenda limpia' : 'prendas limpias'}`); })}>Marcar todo como limpio</Btn>}
       <small class="mt num">{list.length} {list.length === 1 ? 'prenda' : 'prendas'}{f.archived ? ' archivadas' : ''}</small></>}
-    {!s.garments.length ? <Empty title="Tu armario está vacío" action={<Btn kind="main" icon="plus" onClick={() => go('registro')}>Agregar la primera</Btn>}>Toma una foto o usa la imagen de la tienda donde la compraste.</Empty>
+    {!(s.garments.length - pend) ? !pend && !s.importing && <Empty title="Tu armario está vacío" action={<Btn kind="main" icon="plus" onClick={() => go('registro')}>Agregar prendas</Btn>}>Toma una foto o usa la imagen de la tienda donde la compraste.</Empty>
       : !list.length ? <Empty icon="search" title="Nada coincide" action={<Btn onClick={() => setF({ ...none(), sort: f.sort })}>Quitar filtros</Btn>}>Prueba con otra búsqueda o menos filtros.</Empty>
       : s.settings.view === 'lista' ? <div class="group mt">{list.map(g => <button type="button" class={`lrow ${g.status !== 'limpia' ? 'dim' : ''}`} key={g.id} onClick={() => go(`prenda/${g.id}`)}><Photo g={g} /><span class="grow"><b>{g.name}</b><small>{tx.label(g)}{g.status !== 'limpia' ? ` · ${LABELS.status[g.status]}` : ''}</small></span>{g.colors.slice(0, 3).map(c => <Dot key={c.name} c={c} />)}{g.favorite && <Icon n="heart" s={18} fill />}</button>)}</div>
       : <div class="grid">{list.map(g => <Tile key={g.id} g={g} onClick={() => go(`prenda/${g.id}`)} />)}</div>}
@@ -102,9 +104,9 @@ export function PhotoEditor({ work, frame, cut, onFrame, onCut }: { work: Work; 
 
 export function Register({ id }: { id?: string }) {
   const s = useStore(), old = id ? s.garments.find(g => g.id === id) : undefined, tx = tax();
-  const [d, setD] = useState<Draft | null>(old ? { g: old, work: null, frame: F0, cut: false, touched: new Set(['name', 'colors', 'all']) } : null);
+  const [d, setD] = useState<Draft | null>(old ? { g: old, work: null, frame: F0, cut: false, touched: new Set(old.review ? ['colors'] : ['name', 'colors', 'all']) } : null);
   const [busy, setBusy] = useState(''), [group, setGroup] = useState<GroupId>(old ? tx.cat(old.category)?.group ?? 'superior' : 'superior'), [more, setMore] = useState(!!old), [tag, setTag] = useState(''), [origin, setOrigin] = useState(false);
-  const pick = async (file: Blob) => { setBusy('Leyendo la foto'); try { const w = await openPhoto(file); setD(x => { const base = x ?? { g: newGarment(tx, 'playeras', 'playera-basica'), touched: new Set<string>() }; const g = { ...base.g }; if (!base.touched.has('colors') || !g.colors.length) g.colors = w.colors; return { ...base, g, work: w, frame: F0, cut: !!w.cut }; }); } catch (e) { fail(e); } finally { setBusy(''); } };
+  const pick = async (file: Blob, fname = '') => { setBusy('Leyendo la foto'); try { const w = await openPhoto(file, true, fname), q = w.guess, auto = !old && !d && !!q.category; if (auto) setGroup(tx.cat(q.category)?.group ?? 'superior'); setD(x => { const base = x ?? { g: newGarment(tx, 'playeras', 'playera-basica'), touched: new Set<string>() }; let g = { ...base.g }; if (auto) { g = { ...g, pattern: q.pattern, patternScale: q.patternScale }; g = { ...recategorize(g, q.category, q.subcategory), name: '' }; } if (!base.touched.has('colors') || !g.colors.length) g.colors = w.colors; return { ...base, g, work: w, frame: F0, cut: w.cutClean }; }); } catch (e) { fail(e); } finally { setBusy(''); } };
   const up = (p: Partial<Garment>, ...t: string[]) => setD(x => x && { ...x, g: { ...x.g, ...p }, touched: new Set([...x.touched, ...Object.keys(p), ...t]) });
   const setKind = (category: string, sub?: string) => setD(x => {
     if (!x) return x; const subcategory = sub ?? tx.cat(category)?.subs.find(q => !q.hidden)?.id ?? '', f = newGarment(tx, category, subcategory), g = { ...x.g, category, subcategory } as Garment;
@@ -114,22 +116,22 @@ export function Register({ id }: { id?: string }) {
     return { ...x, g };
   });
   if (id && !old) return <Page title="Editar" back="armario"><Empty title="Esta prenda ya no existe" /></Page>;
-  if (!d) return <Page title="Nueva prenda" back="armario" sub="Funciona mejor con la prenda completa sobre un fondo liso, como las fotos de tienda.">
-    {busy ? <Empty icon="image" title={busy}><i class="spin" /></Empty> : <><div class="btns" style={{ flexDirection: 'column', marginTop: '28px' }}><PickPhoto kind="main" icon="image" onFile={l => pick(l[0])}>Elegir de Fotos o Archivos</PickPhoto><PickPhoto camera icon="camera" onFile={l => pick(l[0])}>Tomar fotografía</PickPhoto><Btn kind="plain" onClick={() => setD({ g: newGarment(tx, 'playeras', 'playera-basica'), work: null, frame: F0, cut: false, touched: new Set() })}>Registrar sin foto</Btn></div></>}
+  if (!d) return <Page title="Agregar prendas" back="armario" sub="Detecto color y patrón, y propongo la categoría. Funciona mejor con una sola prenda completa sobre fondo liso, como las fotos de tienda.">
+    {busy ? <Empty icon="image" title={busy}><i class="spin" /></Empty> : <><div class="btns" style={{ flexDirection: 'column', marginTop: '28px' }}><PickPhoto kind="main" icon="image" multiple onFile={l => (l.length > 1 ? startImport(l) : pick(l[0], l[0].name))}>Elegir una o muchas fotos</PickPhoto><PickPhoto camera icon="camera" onFile={l => pick(l[0])}>Tomar fotografía</PickPhoto><Btn kind="plain" onClick={() => setD({ g: newGarment(tx, 'playeras', 'playera-basica'), work: null, frame: F0, cut: false, touched: new Set() })}>Registrar sin foto</Btn></div></>}
   </Page>;
   const { g, work } = d, cat = tx.cat(g.category), name = d.touched.has('name') && g.name.trim() ? g.name : autoName(tx, g);
   const store = async (again: boolean) => {
     setBusy('Guardando'); try {
       const im = work ? await renderPhoto(work, d.frame, d.cut) : undefined;
-      await saveGarment({ ...g, name: name.trim(), imageId: im?.id ?? g.imageId, cutout: im ? d.cut && !!work?.cut : g.cutout }, im);
-      toast(old ? 'Cambios guardados' : 'Prenda guardada'); if (again) { setD(null); setMore(false); scrollTo(0, 0); } else if (old) back('armario'); else replace(`armario`);
+      await saveGarment({ ...g, review: undefined, name: name.trim(), imageId: im?.id ?? g.imageId, cutout: im ? d.cut && !!work?.cut : g.cutout }, im);
+      toast(old ? 'Cambios guardados' : 'Prenda guardada'); if (again) { setD(null); setMore(false); scrollTo(0, 0); } else if (old) back(old.review ? 'revisar' : 'armario'); else replace(`armario`);
     } catch (e) { fail(e); } finally { setBusy(''); }
   };
   const setColor = (i: number, c: GColor | null) => up({ colors: c ? (i < g.colors.length ? g.colors.map((x, j) => (j === i ? c : x)) : [...g.colors, c]) : g.colors.filter((_, j) => j !== i) });
-  return <Page title={old ? 'Editar prenda' : 'Nueva prenda'} back="armario" foot={<>{!old && <Btn class="glass" busy={!!busy} onClick={() => store(true)}>Guardar y otra</Btn>}<Btn kind="main" busy={!!busy} onClick={() => store(false)}>Guardar</Btn></>}>
+  return <Page title={old ? 'Editar prenda' : 'Nueva prenda'} back="armario" foot={<>{!old && <Btn class="glass" busy={!!busy} disabled={!g.category} onClick={() => store(true)}>Guardar y otra</Btn>}<Btn kind="main" busy={!!busy} disabled={!g.category} onClick={() => store(false)}>Guardar</Btn></>}>
     {work ? <div class="mt"><PhotoEditor work={work} frame={d.frame} cut={d.cut} onFrame={frame => setD({ ...d, frame })} onCut={cut => setD({ ...d, cut })} /></div> : <div class="mt" style={{ width: '60%', margin: '12px auto 0' }}><Photo g={{ ...g, name }} kind="displays" /></div>}
     <div class="btns"><PickPhoto icon="image" onFile={l => pick(l[0])}>{work || g.imageId ? 'Cambiar foto' : 'Elegir foto'}</PickPhoto><PickPhoto camera icon="camera" onFile={l => pick(l[0])}>Cámara</PickPhoto>{old?.imageId && !work && <Btn icon="edit" busy={origin} onClick={act(async () => { setOrigin(true); try { const b = await database().photo('originals', old.imageId!); if (!b) throw new Error('La foto original no está disponible.'); await pick(b); } finally { setOrigin(false); } })}>Reencuadrar original</Btn>}</div>
-    <Field label="¿Qué es?"><Segs label="Grupo" options={GROUPS.map(x => [x.id, x.name.replace('Parte ', '').replace(' prendas', '').replace(/^./, m => m.toUpperCase())])} value={group} onChange={setGroup} />
+    <Field label="¿Qué es?" hint={work && !old && work.guess.category ? 'Propuesta según la forma de la foto. Corrígela si hace falta.' : undefined}><Segs label="Grupo" options={GROUPS.map(x => [x.id, x.name.replace('Parte ', '').replace(' prendas', '').replace(/^./, m => m.toUpperCase())])} value={group} onChange={setGroup} />
       <div class="mt"><Chips label="Categoría" options={tx.cats.filter(c => c.group === group && (!c.hidden || c.id === g.category)).map(c => [c.id, c.name])} value={[g.category]} onChange={v => setKind(v[0])} /></div></Field>
     {cat && cat.group === group && cat.subs.filter(x => !x.hidden).length > 1 && <Field label="Tipo"><Chips label="Tipo" options={cat.subs.filter(x => !x.hidden || x.id === g.subcategory).map(x => [x.id, x.name])} value={[g.subcategory]} onChange={v => setKind(g.category, v[0])} /></Field>}
     <Field label="Colores" hint={work?.colors.length ? 'Detectados en la foto. El primero es el principal; toca uno para corregirlo.' : 'El primero es el principal.'}><Colors value={g.colors} onSet={setColor} onMain={i => up({ colors: [g.colors[i], ...g.colors.filter((_, j) => j !== i)] })} /></Field>

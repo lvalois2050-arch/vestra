@@ -17,6 +17,8 @@ const test = base.extend<{ app: Awaited<ReturnType<typeof serve>>; errors: strin
 const btn = (p: Page, n: string | RegExp) => p.getByRole('button', { name: n, exact: typeof n === 'string' });
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 const outfit = async (p: Page, url: string, ev = 'Cena', wx = 'Frío') => { await p.goto(url + '#/outfit'); await btn(p, 'Ver todos los eventos').click(); await btn(p, ev).click(); await btn(p, wx).click(); await btn(p, 'Generar outfits').click(); await p.waitForURL(/resultados/); };
+/** Deja tres fotos importadas sin confirmar. */
+const queue = async (p: Page, url: string) => { await p.goto(url + '#/registro'); const f = []; for (const [s, c] of [['pants', '#1f3a8a'], ['tee', '#3b8b4c'], ['cap', '#c62a2f']]) f.push({ name: 'IMG.png', mimeType: 'image/png', buffer: await drawPhoto(p, s, c) }); await p.setInputFiles('input[type=file] >> nth=0', f); await expect(p.locator('.rev .gi')).toHaveCount(3); await expect(p.getByText('Clasificando')).toHaveCount(0); };
 const pieces = async (p: Page) => { await p.locator('.pieces .t b').first().waitFor(); return p.locator('.pieces .t b').allTextContents(); };
 
 test('registrar, persistir, editar, duplicar, archivar, recuperar y eliminar', async ({ page, app, errors }) => {
@@ -83,9 +85,24 @@ test('una actualización de la app conserva los datos y la aplica el usuario', a
   await btn(page, 'Actualizar').click(); await expect(page).toHaveTitle('VESTRA 2'); await expect.poll(async () => (await dump(page)).garments).toEqual(before.garments); expect((await dump(page)).originals).toEqual(before.originals); await page.goto(app.url + '#/armario'); await expect(page.locator('.gi img')).toHaveCount(2);
 });
 
-const ROUTES = ['inicio', 'armario', 'registro', 'outfit', 'resultados', 'editor', 'favoritos', 'historial', 'inspiracion', 'perfil', 'estilo', 'aprendido', 'parejas', 'ajustes', 'reglas', 'tendencias', 'eventos', 'categorias', 'respaldo', 'lavanderia'];
+test('importar muchas fotos: clasifica, no repite, espera confirmación y se corrige por grupos', async ({ page, app, errors }) => {
+  await page.goto(app.url + '#/registro'); const pick = ['tee-blanca', 'tee-negra', 'jeans', 'chino', 'gris', 'bermuda', 'tenis', 'mocasin', 'cinto', 'oxford', 'sueter', 'bomber'].map(i => SET.find(x => x[0] === i)!), files = [];
+  for (const [id, , , shape, color] of pick) files.push({ name: `IMG_${files.length}.png`, mimeType: 'image/png', buffer: await drawPhoto(page, shape, color, { bg: ['#f1f1ef', '#ececea'].includes(color) ? '#b9c3cc' : '#ffffff' }), id });
+  const up = files.map(({ id: _, ...f }) => f); await page.setInputFiles('input[type=file] >> nth=0', [...up, { ...up[0], name: 'repetida.png' }, { name: 'rota.png', mimeType: 'image/png', buffer: Buffer.from('no es imagen') }, { ...up[2], name: 'chamarra-bomber.png', buffer: await drawPhoto(page, 'coat', '#5c5f36') }]);
+  await page.waitForURL(/revisar/); await expect(page.getByText('1 ya estaba en tu armario. 1 no se pudo abrir')).toBeVisible({ timeout: 60000 }); await expect(page.locator('.rev .gi')).toHaveCount(13);
+  await page.reload(); await expect(page.locator('.rev .gi')).toHaveCount(13); const d = await dump(page), name = (i: number) => d.garments.find((g: any) => g.createdAt === [...d.garments].sort((a: any, b: any) => a.createdAt - b.createdAt)[i].createdAt)!;
+  const got = pick.map(([id], i) => `${id}: ${name(i).category || 'sin categoría'} · ${name(i).colors[0]?.name}`); console.log(got.join(' | ')); expect(name(2).category).toBe('jeans'); expect(name(3).category).toBe('chinos'); expect(name(2).colors[0].name).toMatch(/Mezclilla|Marino/); expect(name(12)).toMatchObject({ category: 'chamarras', subcategory: 'bomber' });
+  await outfit(page, app.url, 'Salida casual', 'Templado'); await expect(page.getByText('Sin outfit completo')).toBeVisible(); await page.goto(app.url + '#/armario'); await page.getByRole('button', { name: '13 prendas por revisar' }).click();
+  const tiles = page.locator('.rev .gi > button[aria-pressed]'); await tiles.nth(0).click(); await tiles.nth(1).click(); await btn(page, 'Categoría').click(); const s = page.getByRole('dialog'); await s.getByRole('group', { name: 'Grupo' }).getByRole('button', { name: 'Superior' }).click(); await s.getByRole('group', { name: 'Categoría' }).getByRole('button', { name: 'Polos', exact: true }).click(); await btn(page, 'Aplicar').click();
+  await expect(page.locator('.sec', { has: page.getByRole('heading', { name: /^Polos/ }) }).locator('.gi')).toHaveCount(2); await tiles.nth(0).click(); await btn(page, 'Descartar elegidas').click(); await btn(page, 'Descartar').click(); await expect(tiles).toHaveCount(12);
+  const none = page.locator('.sec', { has: page.getByRole('heading', { name: /^Elige su categoría/ }) }); if (await none.count()) { await none.getByRole('button', { name: /Elegir grupo/ }).click(); await btn(page, 'Categoría').click(); await page.getByRole('dialog').getByRole('group', { name: 'Grupo' }).getByRole('button', { name: 'Superior' }).click(); await page.getByRole('dialog').getByRole('group', { name: 'Categoría' }).getByRole('button', { name: 'Camisas', exact: true }).click(); await btn(page, 'Aplicar').click(); }
+  await btn(page, 'Confirmar todas').click(); await expect(page.getByText('Nada por revisar')).toBeVisible(); await btn(page, 'Deshacer').click(); await expect(tiles).toHaveCount(12); await btn(page, 'Confirmar todas').click(); await expect(page.getByText('Nada por revisar')).toBeVisible();
+  await page.goto(app.url + '#/armario'); await expect(page.locator('.gi')).toHaveCount(12); expect((await dump(page)).garments.every((g: any) => !g.review && g.category)).toBe(true); expect((await dump(page)).originals).toHaveLength(12); await outfit(page, app.url, 'Salida casual', 'Templado'); await expect(page.locator('.card').first()).toBeVisible();
+});
+
+const ROUTES = ['revisar', 'inicio', 'armario', 'registro', 'outfit', 'resultados', 'editor', 'favoritos', 'historial', 'inspiracion', 'perfil', 'estilo', 'aprendido', 'parejas', 'ajustes', 'reglas', 'tendencias', 'eventos', 'categorias', 'respaldo', 'lavanderia'];
 test('todas las pantallas: sin desbordes, con objetivos táctiles amplios, contraste y modo oscuro', async ({ page, app, errors }) => {
-  await page.goto(app.url); for (const i of [0, 2, 10, 11, 14, 16]) await addByUi(page, app.url, SET[i]); await outfit(page, app.url, 'Salida casual', 'Templado'); await btn(page, 'Abrir en el editor').first().click();
+  await page.goto(app.url); for (const i of [0, 2, 10, 11, 14, 16]) await addByUi(page, app.url, SET[i]); await queue(page, app.url); await outfit(page, app.url, 'Salida casual', 'Templado'); await btn(page, 'Abrir en el editor').first().click();
   for (const scheme of ['light', 'dark'] as const) for (const w of [440, 375]) {
     await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width: w, height: w === 440 ? 956 : 667 });
     for (const r of ROUTES.filter(x => !process.env.ONLY || process.env.ONLY === x)) {
@@ -105,7 +122,7 @@ test('todas las pantallas: sin desbordes, con objetivos táctiles amplios, contr
 test('ningún botón sin función', async ({ page, app, errors, browserName }) => {
   test.skip(browserName === 'webkit', 'El recorrido de botones es independiente del motor');
   test.setTimeout(560000);
-  await page.goto(app.url); for (const i of [0, 2, 10, 11, 14, 16, 18]) await addByUi(page, app.url, SET[i]);
+  await page.goto(app.url); for (const i of [0, 2, 10, 11, 14, 16, 18]) await addByUi(page, app.url, SET[i]); await queue(page, app.url);
   const snap = () => page.evaluate(() => location.hash + '|' + document.documentElement.className + document.documentElement.dataset.theme + document.documentElement.style.cssText + '|' + scrollY + '|' + document.body.innerHTML.replace(/blob:[^"]+/g, '')), dead: string[] = []; let n = 0;
   for (const r of ROUTES.filter(x => !process.env.ONLY || process.env.ONLY === x)) {
     const setup = async () => {

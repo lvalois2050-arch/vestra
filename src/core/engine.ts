@@ -128,7 +128,7 @@ const PRE = new Set(['climate', 'layers', 'history']);
 export function generate(engine: Engine, req: Request): Result {
   const { w } = engine, tx = w.tx, byId = new Map(req.garments.map(g => [g.id, g]));
   const empty = (conflict: string | null, missing: SlotReport[] = [], limited: string | null = null): Result => ({ suggestions: [], limited, missing, conflict, exhausted: false, evaluated: engine.evaluated });
-  const usable = (g: Garment) => !g.archived && g.status === 'limpia';
+  const usable = (g: Garment) => !g.archived && !g.review && g.status === 'limpia';
 
   // 1. Prendas fijas: bloqueadas o fuera de la selección. Nunca se sustituyen.
   const locked = req.locked ?? {}, partial = !!req.current;
@@ -139,7 +139,7 @@ export function generate(engine: Engine, req: Request): Result {
     if (!id) continue;
     const g = byId.get(id);
     if (!g) return empty(`La prenda fijada en ${LABELS.slots[s].toLowerCase()} ya no existe.`);
-    if (!usable(g)) return empty(`"${g.name}" está fijada pero no disponible (${g.archived ? 'archivada' : LABELS.status[g.status].toLowerCase()}).`);
+    if (!usable(g)) return empty(`"${g.name}" está fijada pero no disponible (${g.archived ? 'archivada' : g.review ? 'por revisar' : LABELS.status[g.status].toLowerCase()}).`);
     fixed[s] = g;
   }
   if (Object.keys(fixed).length) {
@@ -156,7 +156,7 @@ export function generate(engine: Engine, req: Request): Result {
     const reasons = new Map<string, number>(); const valid: Garment[] = [];
     let available = 0;
     for (const g of mine) {
-      if (!usable(g)) { const k = g.archived ? 'Archivada' : LABELS.status[g.status]; reasons.set(k, (reasons.get(k) ?? 0) + 1); continue; }
+      if (!usable(g)) { const k = g.archived ? 'Archivada' : g.review ? 'Por revisar' : LABELS.status[g.status]; reasons.set(k, (reasons.get(k) ?? 0) + 1); continue; }
       available++;
       const v = engine.violation({ [s]: g }, true);
       if (v) reasons.set(v.message, (reasons.get(v.message) ?? 0) + 1);

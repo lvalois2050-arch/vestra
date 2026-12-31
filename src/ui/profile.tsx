@@ -11,7 +11,7 @@ import { featureLabel } from '../core/tests';
 import { PALETTE } from '../core/color';
 import type { CriterionId, EventDef, Fit, PairRule, Rule, Selector, Slot, Trend } from '../core/types';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 const days = (t: number) => Math.floor((Date.now() - t) / 864e5);
 export const backupText = (t: number | null) => (t === null ? 'Nunca has guardado un respaldo' : days(t) === 0 ? 'Último respaldo: hoy' : `Último respaldo: hace ${days(t)} ${days(t) === 1 ? 'día' : 'días'}`);
 
@@ -60,7 +60,7 @@ function PairForm({ onClose }: { onClose: () => void }) {
 }
 function Pick({ label, v, set }: { label: string; v: Selector | null; set: (s: Selector | null) => void }) {
   const s = useStore(), [t, setT] = useState<Selector['type']>(v?.type ?? 'color');
-  const l: [string, string][] = t === 'color' ? PALETTE.map(c => [c.name, c.name]) : t === 'categoria' ? tax().cats.filter(c => c.place && !c.hidden).map(c => [c.id, c.name]) : t === 'patron' ? opts(LABELS.patterns) : t === 'material' ? opts(LABELS.materials) : s.garments.filter(g => !g.archived).sort((x, y) => x.name.localeCompare(y.name, 'es')).map(g => [g.id, g.name]);
+  const l: [string, string][] = t === 'color' ? PALETTE.map(c => [c.name, c.name]) : t === 'categoria' ? tax().cats.filter(c => c.place && !c.hidden).map(c => [c.id, c.name]) : t === 'patron' ? opts(LABELS.patterns) : t === 'material' ? opts(LABELS.materials) : s.garments.filter(g => !g.archived && !g.review).sort((x, y) => x.name.localeCompare(y.name, 'es')).map(g => [g.id, g.name]);
   return <Field label={label}><div class="two"><select value={t} aria-label={`${label}: tipo`} onChange={e => { setT(e.currentTarget.value as Selector['type']); set(null); }}><option value="color">Color principal</option><option value="categoria">Categoría</option><option value="prenda">Prenda</option><option value="patron">Patrón</option><option value="material">Material</option></select><select value={v?.value ?? ''} aria-label={`${label}: valor`} onChange={e => { const x = l.find(q => q[0] === e.currentTarget.value); set(x ? { type: t, value: x[0], label: x[1] } : null); }}><option value="">Elige</option>{l.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div></Field>;
 }
 

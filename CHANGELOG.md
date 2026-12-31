@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 1.1.0 · 2026-12-30
+- Elegir muchas fotos a la vez: detecta color y patrón, y propone categoría, material, formalidad y abrigo, sin IA.
+- Pantalla "Por revisar": corregir y confirmar por grupos, con deshacer. Las fotos repetidas se omiten.
+- También propone categoría al agregar una sola foto.
+- El recorte de fondo ya no se aplica si deja restos.
+
 ## 1.0.0 · 2026-12-30
 Primera versión completa: armario, generador, editor, historial, perfil, aprendizaje, inspiración, reglas y tendencias editables, respaldo y restauración, funcionamiento sin conexión.
 

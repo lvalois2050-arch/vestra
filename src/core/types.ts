@@ -35,6 +35,9 @@ export interface Garment {
   favorite: boolean;
   archived: boolean;
   imageId: string | null;
+  /** Presente mientras una prenda importada espera tu confirmación; no participa en outfits. */
+  review?: { confidence: 'alta' | 'media' | 'baja'; options: string[]; why: string };
+  photoHash?: string;        // evita importar dos veces la misma foto
   cutout?: boolean;          // la foto optimizada tiene fondo transparente
   createdAt: number;
   updatedAt: number;

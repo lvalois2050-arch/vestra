@@ -64,3 +64,5 @@ dialog.sheet{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(
 /* Desvanecido en los bordes de desplazamiento, para que la barra de estado y los controles se lean bien */
 main:before{content:"";position:fixed;inset:0 0 auto;height:calc(env(safe-area-inset-top) + 10px);background:linear-gradient(var(--bg) 60%,transparent);z-index:4;pointer-events:none}
 .foot:before{content:"";position:absolute;left:50%;translate:-50% 0;width:100vw;bottom:-120px;height:210px;background:linear-gradient(transparent,var(--bg) 62%);z-index:-1;pointer-events:none}
+.rev .gi>button{display:block;width:100%;text-align:left;position:relative;border-radius:18px}.rev .on .photo{outline:3px solid var(--ac);outline-offset:-3px}.rev .tick{position:absolute;right:7px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--ac);color:var(--on-ac);display:grid;place-items:center}.rev .cap{min-height:44px;padding:6px 2px}.rev .cap span{display:flex;gap:4px;margin-bottom:3px}
+.foot .btn:disabled{opacity:1;color:var(--ink2);background:var(--sf2)}

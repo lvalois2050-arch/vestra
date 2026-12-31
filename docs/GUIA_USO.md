@@ -2,6 +2,8 @@
 
 **Agregar una prenda.** Armario → **+** → elige la foto → grupo, categoría y tipo → **Guardar**. Los colores, la formalidad y el abrigo vienen sugeridos; corrige lo que quieras en "Más detalles". Para agregar varias seguidas usa "Guardar y otra". Las fotos de tienda con fondo blanco funcionan muy bien.
 
+**Agregar muchas a la vez.** Armario → **+** → "Elegir una o muchas fotos" y marca todas las que quieras. En "Por revisar" verás grupos por categoría: toca las que estén mal, elige **Categoría** y confirma el resto. Hasta confirmarlas no entran en outfits. Usa una prenda por foto y fondo liso.
+
 **Quitar fondo liso.** Se activa solo si el fondo es uniforme. Si borra parte de la prenda (pasa con blanco sobre blanco), desactívalo. Tu foto original siempre se conserva.
 
 **Armar un outfit.** Outfits → evento, clima y, si quieres, temperatura → **Generar**. Necesitas al menos una prenda superior, una inferior y un calzado limpios. Si falta algo, VESTRA te dice qué.

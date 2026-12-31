@@ -5,20 +5,21 @@ import { Detail, Register, Wardrobe } from './wardrobe';
 import { Editor, Generator, History, LookView, Results, Saved, openRecord } from './outfits';
 import { CollectionPage, Library } from './inspiration';
 import { BackupPage, CategoriesPage, EventsPage, Learned, Pairs, ProfileHub, RulesPage, SettingsPage, StyleProfile, TrendsPage, backupText } from './profile';
+import { Review } from './review';
 import { isoDate } from '../core/garment';
 
 function Home() {
-  const s = useStore(), tx = tax(), act = s.garments.filter(g => !g.archived), clean = act.filter(g => g.status === 'limpia'), has = (x: string) => act.some(g => tx.slots(g).includes(x as never));
+  const s = useStore(), tx = tax(), act = s.garments.filter(g => !g.archived && !g.review), wait = s.garments.filter(g => g.review).length, clean = act.filter(g => g.status === 'limpia'), has = (x: string) => act.some(g => tx.slots(g).includes(x as never));
   const today = isoDate(new Date()), worn = s.outfits.find(o => o.worn.some(w => isoDate(new Date(w)) === today)), need = [['top', 'Una prenda superior'], ['bottom', 'Una prenda inferior'], ['shoes', 'Un par de calzado']] as const, ok = need.every(([k]) => has(k)), wash = act.filter(g => g.status === 'lavanderia').length;
   const changed = Math.max(0, ...s.garments.map(g => g.updatedAt), ...s.outfits.map(o => o.updatedAt)), lb = s.settings.lastBackup, remind = act.length >= 5 && (lb === null || (Date.now() - lb > 14 * 864e5 && changed > lb));
   const saved = s.outfits.filter(o => o.saved).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 8);
   return <Page title={!act.length ? 'Tu armario empieza aquí' : worn ? 'Hoy llevas' : '¿Qué te pones hoy?'} sub={new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}>
     {ok ? worn ? <button type="button" class="mt" style={{ display: 'block', width: '100%' }} aria-label="Abrir el outfit de hoy" onClick={() => openRecord(worn)}><LookView items={worn.items} /></button> : null
       : <div class="group mt">{need.map(([k, l]) => <button type="button" class="step" key={k} onClick={() => go('registro')}><Icon n={has(k) ? 'check' : 'plus'} /><span class="grow">{l}</span></button>)}</div>}
-    {ok ? <Btn kind="main" class="wide mt" icon="spark" onClick={() => { const d = new Date(); set({ context: { ...s.context, date: today, time: d.toTimeString().slice(0, 5) } }); go('outfit'); }}>{worn ? 'Armar otro outfit' : 'Armar un outfit'}</Btn> : <Btn kind="main" class="wide mt" icon="plus" onClick={() => go('registro')}>Agregar prenda</Btn>}
+    {ok ? <Btn kind="main" class="wide mt" icon="spark" onClick={() => { const d = new Date(); set({ context: { ...s.context, date: today, time: d.toTimeString().slice(0, 5) } }); go('outfit'); }}>{worn ? 'Armar otro outfit' : 'Armar un outfit'}</Btn> : <Btn kind="main" class="wide mt" icon="plus" onClick={() => go('registro')}>Agregar prendas</Btn>}
     {act.length > 0 && <section class="sec"><header><h2>En tu perchero</h2><button type="button" onClick={() => go('armario')}>Ver {act.length}</button></header><div class="railwrap"><div class="rail">{clean.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 14).map(g => <button type="button" key={g.id} aria-label={g.name} onClick={() => go(`prenda/${g.id}`)}><Photo g={g} /></button>)}{!clean.length && <p class="muted">Nada limpio por ahora.</p>}</div></div></section>}
     {saved.length > 0 && <section class="sec"><header><h2>Guardados</h2><button type="button" onClick={() => go('favoritos')}>Ver todos</button></header><div class="hs">{saved.map(o => <button type="button" key={o.id} style={{ width: '150px', flex: 'none', textAlign: 'left' }} onClick={() => openRecord(o)}><LookView items={o.items} mini /><b style={{ fontSize: '.88rem' }}>{o.name || eventById(o.context.eventId).name}</b></button>)}</div></section>}
-    <div class="group sec">{wash > 0 && <Link to="lavanderia" icon="wash" note="Toca para marcarlas como limpias">{wash} {wash === 1 ? 'prenda' : 'prendas'} en lavandería</Link>}{remind && <Link to="respaldo" icon="shield" note={backupText(lb)}>Guarda un respaldo</Link>}{!s.settings.onboarded && <Link to="estilo" icon="user" note="Opcional, toma dos minutos">Cuéntame tu estilo</Link>}<Link to="historial" icon="clock">Historial</Link><Link to="inspiracion" icon="image">Inspiración</Link></div>
+    <div class="group sec">{(wait > 0 || s.importing) && <Link to="revisar" icon="image" note="Confírmalas para usarlas en outfits">{s.importing ? 'Clasificando fotos' : `${wait} por revisar`}</Link>}{wash > 0 && <Link to="lavanderia" icon="wash" note="Toca para marcarlas como limpias">{wash} {wash === 1 ? 'prenda' : 'prendas'} en lavandería</Link>}{remind && <Link to="respaldo" icon="shield" note={backupText(lb)}>Guarda un respaldo</Link>}{!s.settings.onboarded && <Link to="estilo" icon="user" note="Opcional, toma dos minutos">Cuéntame tu estilo</Link>}<Link to="historial" icon="clock">Historial</Link><Link to="inspiracion" icon="image">Inspiración</Link></div>
   </Page>;
 }
 function Laundry() {
@@ -27,7 +28,7 @@ function Laundry() {
 }
 
 const TABS = [['inicio', 'Inicio', 'home'], ['armario', 'Armario', 'hanger'], ['outfit', 'Outfits', 'spark'], ['inspiracion', 'Inspiración', 'image'], ['perfil', 'Perfil', 'user']] as const;
-const OWNER: Record<string, string> = { prenda: 'armario', registro: 'armario', resultados: 'outfit', editor: 'outfit', coleccion: 'inspiracion', lavanderia: 'inicio' };
+const OWNER: Record<string, string> = { prenda: 'armario', registro: 'armario', revisar: 'armario', resultados: 'outfit', editor: 'outfit', coleccion: 'inspiracion', lavanderia: 'inicio' };
 const parse = () => { const [r = 'inicio', id] = location.hash.replace(/^#\/?/, '').split('/'); return { r: r || 'inicio', id: id ? decodeURIComponent(id) : undefined }; };
 const scroll = new Map<string, number>();
 
@@ -49,7 +50,7 @@ export function App() {
     case 'inicio': return <Home />; case 'armario': return <Wardrobe />; case 'prenda': return <Detail key={id} id={id ?? ''} />; case 'registro': return <Register key={id ?? 'nueva'} id={id} />;
     case 'outfit': return <Generator />; case 'resultados': return <Results />; case 'editor': return <Editor id={id} />; case 'favoritos': return <Saved />; case 'historial': return <History />;
     case 'inspiracion': return <Library />; case 'coleccion': return <CollectionPage key={id} id={id ?? ''} />; case 'perfil': return <ProfileHub />; case 'estilo': return <StyleProfile />; case 'aprendido': return <Learned />; case 'parejas': return <Pairs />;
-    case 'ajustes': return <SettingsPage />; case 'reglas': return <RulesPage />; case 'tendencias': return <TrendsPage />; case 'eventos': return <EventsPage />; case 'categorias': return <CategoriesPage />; case 'respaldo': return <BackupPage />; case 'lavanderia': return <Laundry />;
+    case 'ajustes': return <SettingsPage />; case 'reglas': return <RulesPage />; case 'tendencias': return <TrendsPage />; case 'eventos': return <EventsPage />; case 'categorias': return <CategoriesPage />; case 'respaldo': return <BackupPage />; case 'lavanderia': return <Laundry />; case 'revisar': return <Review />;
     default: return <Page title="Pantalla no encontrada" back="inicio"><Empty title="Esta dirección no existe" /></Page>; } })();
   const tab = TABS.some(t => t[0] === r) ? r : OWNER[r] ?? 'perfil';
   return <><main key={r + (id ?? '')}>{upd && <div class="note ok" style={{ margin: 'calc(env(safe-area-inset-top) + 12px) 18px 0' }}><p>Hay una versión nueva de VESTRA. Tus datos se conservan.</p><Btn kind="main" onClick={upd}>Actualizar</Btn></div>}{page}</main>

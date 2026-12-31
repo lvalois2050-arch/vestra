@@ -69,11 +69,11 @@ export function removeFlatBackground(p: Pixels, tolerance?: number): CutoutResul
 }
 
 /** Colores dominantes: cuantización por histograma en OKLab, k-means determinista y fusión de grupos cercanos. */
-export function extractColors(p: Pixels, max = 4): GColor[] {
+export function extractColors(p: Pixels, max = 4, garment: Uint8Array | null = null): GColor[] {
   const { width: w, height: h } = p;
   const bg = detectBackground(p);
   const mask = bg ? backgroundMask(p, bg) : null;
-  const all = maskOk(mask) ? mask : null;
+  const all = maskOk(mask) ? mask : garment ? garment.map(v => 1 - v) : null;
   const pts: { lab: RGB; rgb: RGB; w: number }[] = [];
   const step = Math.max(1, Math.floor(Math.sqrt((w * h) / 14000)));
   for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {

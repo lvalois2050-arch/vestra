@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { database, type ImageSet } from './store';
 import { detectBackground, extractColors, removeFlatBackground } from '../core/imageproc';
+import { classify, segment, type Guess } from '../core/classify';
 import { rgbToHex } from '../core/color';
 import { uid } from '../core/garment';
 import type { GColor } from '../core/types';
@@ -32,10 +33,10 @@ const canvas = (w: number, h: number) => { const c = document.createElement('can
 const ctx2d = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!;
 const toBlob = (c: HTMLCanvasElement, type: string, q?: number) => new Promise<Blob>((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('No se pudo procesar la imagen.'))), type, q));
 
-export interface Work { file: Blob; photo: HTMLCanvasElement; cut: HTMLCanvasElement | null; cutReason: string; fill: string; colors: GColor[] }
+export interface Work { file: Blob; photo: HTMLCanvasElement; cut: HTMLCanvasElement | null; cutReason: string; cutClean: boolean; fill: string; colors: GColor[]; guess: Guess }
 
 /** Abre la foto a tamaño de trabajo y calcula recorte de fondo liso y colores. El archivo original no se modifica. */
-export async function openPhoto(file: Blob, wantCut = true): Promise<Work> {
+export async function openPhoto(file: Blob, wantCut = true, name = ''): Promise<Work> {
   // Copia en memoria: Safari puede invalidar el archivo elegido antes de guardarlo.
   file = new Blob([await file.arrayBuffer()], { type: file.type || 'image/jpeg' });
   const u = URL.createObjectURL(file);
@@ -46,11 +47,22 @@ export async function openPhoto(file: Blob, wantCut = true): Promise<Work> {
     const g = ctx2d(photo); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, photo.width, photo.height);
     const px = g.getImageData(0, 0, photo.width, photo.height), bg = detectBackground(px);
     const sk = Math.min(1, 220 / Math.max(photo.width, photo.height)), small = canvas(photo.width * sk, photo.height * sk), sg = ctx2d(small); sg.imageSmoothingQuality = 'high'; sg.drawImage(photo, 0, 0, small.width, small.height);
-    const colors = extractColors(sg.getImageData(0, 0, small.width, small.height));
-    let cut: HTMLCanvasElement | null = null, cutReason = '';
-    if (wantCut) { const r = removeFlatBackground(px); if (r.ok) { cut = canvas(photo.width, photo.height); ctx2d(cut).putImageData(px, 0, 0); } else cutReason = r.reason ?? ''; }
-    return { file, photo, cut, cutReason, fill: bg ? rgbToHex(bg) : '#ffffff', colors };
+    const tiny = sg.getImageData(0, 0, small.width, small.height), body = segment(tiny), colors = extractColors(tiny, 4, body), guess = classify(tiny, colors, name, body);
+    let cut: HTMLCanvasElement | null = null, cutReason = '', cutClean = false;
+    if (wantCut) { const r = removeFlatBackground(px); if (r.ok) { cut = canvas(photo.width, photo.height); ctx2d(cut).putImageData(px, 0, 0); cutClean = clean(cut, body, small.width, small.height); } else cutReason = r.reason ?? ''; }
+    return { file, photo, cut, cutReason, cutClean, fill: bg ? rgbToHex(bg) : edgeColor(tiny), colors, guess };
   } finally { URL.revokeObjectURL(u); }
+}
+
+/** El recorte está limpio si casi no quedan restos de fondo fuera de la silueta. */
+function clean(cut: HTMLCanvasElement, body: Uint8Array | null, w: number, h: number): boolean {
+  if (!body) return false; const t = canvas(w, h), g = ctx2d(t); g.drawImage(cut, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data; let on = 0, out = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (d[i * 4 + 3] < 40) continue; on++; let near = false; for (let b = -3; b <= 3 && !near; b += 3) for (let a = -3; a <= 3; a += 3) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < w && Y < h && body[Y * w + X]) { near = true; break; } } if (!near) out++; }
+  return on > 0 && out / on < 0.03;
+}
+/** Color medio de la orilla, para completar el marco sin franjas blancas. */
+function edgeColor(p: ImageData): string {
+  const s = [0, 0, 0]; let n = 0; for (let y = 0; y < p.height; y++) for (let x = 0; x < p.width; x++) if (!x || !y || x === p.width - 1 || y === p.height - 1) { const i = (y * p.width + x) * 4; for (let j = 0; j < 3; j++) s[j] += p.data[i + j]; n++; } return rgbToHex([s[0] / n, s[1] / n, s[2] / n]);
 }
 
 export interface Frame { scale: number; x: number; y: number; rot: number }  // x,y en fracción del marco; rot en grados

@@ -16,3 +16,5 @@ Todas del 2026-12-30.
 | 10 | Cambiar una pieza crea un outfit nuevo | Conserva la calificación y el historial del anterior | Sobrescribir | — | Sí |
 | 11 | ZIP estándar sin compresión, con CRC | Las fotos ya están comprimidas; verificable | JSON con base64 | Límite de 4 GB por respaldo | Sí |
 | 12 | No usar Astryx, Impeccable, Taste Skill ni las habilidades de Emil Kowalski | No hicieron falta; menos dependencias | Instalarlas | — | Sí |
+| 13 | Clasificar fotos con reglas de silueta, no con un modelo | La app no puede usar IA ni reconocimiento de prendas | Modelo local, servicio externo | No distingue bien camisa, suéter y chamarra: el usuario confirma por grupos | Sí |
+| 14 | Las prendas importadas esperan confirmación | Una categoría equivocada daría malos outfits | Agregarlas directo | Un paso más, en bloque | Sí |
