@@ -1,0 +1,26 @@
+{
+  "name": "vestra",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "VESTRA: guardarropa inteligente personal. PWA local-first, sin IA.",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "fake-indexeddb": "^6.2.9",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,18 @@
+# DECISIONS
+
+Todas del 2026-12-30.
+
+| # | Decisión | Motivo | Alternativas | Consecuencias | Reversible |
+|---|---|---|---|---|---|
+| 1 | GitHub Pages (elección del usuario) | Gratis; Claude publica y actualiza | Cloudflare, Netlify | Código público, datos no | Sí, con respaldo: cambiar de dirección implica restaurar |
+| 2 | Preact y TypeScript, sin más dependencias | App ligera (~67 KB comprimida) y mantenible | React, Svelte | IndexedDB, ZIP y navegación propios | Costoso |
+| 3 | IndexedDB con almacenes de fotos separados | Las listas cargan solo miniaturas | OPFS | Limpieza de fotos sin uso | Costoso |
+| 4 | Reglas como datos, con pruebas nombradas | Consultables, ajustables y explicables | Reglas en código | Tendencias actualizables sin recompilar | Sí |
+| 5 | Color en OKLab | Más cercano a la percepción que HSL | HSL, CIELAB | Neutros de guardarropa definidos a mano | Sí |
+| 6 | Quitar fondo liso por inundación, activo si el fondo es uniforme | Permite la composición por capas; no es IA | Sin recorte | Falla en blanco sobre blanco: se apaga con un toque | Sí |
+| 7 | Las reglas obligatorias nunca se relajan | Lo exige el requisito | Mostrar outfits "casi" válidos | A veces no hay outfit y se explica qué falta | Sí |
+| 8 | Aprendizaje recalculado desde las calificaciones | Transparente y reversible | Pesos acumulados | Mínimo 3 calificaciones por rasgo | Sí |
+| 9 | Tendencias apagadas de inicio | No imponerse sobre los gustos; las fuentes se contradicen | Encendidas | Peso máximo de 3 sobre ~100 | Sí |
+| 10 | Cambiar una pieza crea un outfit nuevo | Conserva la calificación y el historial del anterior | Sobrescribir | — | Sí |
+| 11 | ZIP estándar sin compresión, con CRC | Las fotos ya están comprimidas; verificable | JSON con base64 | Límite de 4 GB por respaldo | Sí |
+| 12 | No usar Astryx, Impeccable, Taste Skill ni las habilidades de Emil Kowalski | No hicieron falta; menos dependencias | Instalarlas | — | Sí |
