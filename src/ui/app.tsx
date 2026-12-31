@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { eventById, set, setStatusMany, tax, useStore } from '../data/store';
 import { Btn, Empty, Icon, Link, Overlays, Page, Photo, act as run, go, toast } from './kit';
 import { Detail, Register, Wardrobe } from './wardrobe';
@@ -33,13 +33,13 @@ const scroll = new Map<string, number>();
 
 export function App() {
   const s = useStore(), [{ r, id }, setR] = useState(parse()), [upd, setUpd] = useState<(() => void) | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     let last = location.hash, y = 0; const track = () => { if (location.hash === last) y = scrollY; }; addEventListener('scroll', track, { passive: true }); history.scrollRestoration = 'manual';
     const f = () => { scroll.set(last, y); last = location.hash; document.querySelectorAll('dialog[open]').forEach(d => (d as HTMLDialogElement).close()); document.documentElement.classList.remove('modal'); setR(parse()); const to = ['#/armario', '#/resultados', '#/inspiracion', '#/historial', '#/favoritos'].includes(last) ? scroll.get(last) ?? 0 : 0; y = to; requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, to))); };
-    addEventListener('hashchange', f); const u = (e: Event) => setUpd(() => (e as CustomEvent).detail); addEventListener('vestra-update', u); return () => { removeEventListener('hashchange', f); removeEventListener('vestra-update', u); removeEventListener('scroll', track); };
+    addEventListener('hashchange', f); if (parse().r !== r || parse().id !== id) f(); const u = (e: Event) => setUpd(() => (e as CustomEvent).detail); addEventListener('vestra-update', u); return () => { removeEventListener('hashchange', f); removeEventListener('vestra-update', u); removeEventListener('scroll', track); };
   }, []);
   const x = s.settings;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const m = matchMedia('(prefers-color-scheme: dark)'), d = document.documentElement, f = () => { const dark = x.theme === 'oscuro' || (x.theme === 'auto' && m.matches); d.dataset.theme = dark ? 'dark' : 'light'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0f1110' : '#eff0ee'); };
     f(); m.addEventListener('change', f); d.classList.toggle('no-motion', x.reduceMotion); d.classList.toggle('no-glass', x.reduceTransparency); d.style.fontSize = ''; if (x.textScale !== 1) d.style.fontSize = `${parseFloat(getComputedStyle(d).fontSize) * x.textScale}px`; return () => m.removeEventListener('change', f);
   }, [x.theme, x.reduceMotion, x.reduceTransparency, x.textScale]);
